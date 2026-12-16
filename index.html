@@ -377,7 +377,7 @@
 
         <div>
           <label class="block text-xs font-bold text-gray-700 mb-1">備註說明 (選填)</label>
-          <input type="text" id="cust-note" placeholder="想和樂媽說說話" class="w-full bg-gray-50 border border-gray-200 focus:bg-white focus:border-[#4E9E97] rounded-xl px-3.5 py-2 text-xs text-gray-800 outline-none transition">
+          <input type="text" id="cust-note" placeholder="想和珈樂說說話" class="w-full bg-gray-50 border border-gray-200 focus:bg-white focus:border-[#4E9E97] rounded-xl px-3.5 py-2 text-xs text-gray-800 outline-none transition">
         </div>
 
         <button onclick="submitOrder()" id="btn-submit-order" class="w-full bg-[#3F8A83] hover:bg-[#2F716B] text-white font-extrabold py-3 px-4 rounded-xl shadow-lg shadow-[#3F8A83]/20 transition duration-200 text-sm mt-3 flex items-center justify-center space-x-2">
@@ -2584,10 +2584,10 @@ function updateAddSpecButton(productId) {
         } else if (method === '面交' || method === '自取') {
           // 🌟 自取/面交：地點欄位改為選填，讓客人寫想約的地點
           if (label) label.innerText = '面交備註地點 (選填)';
-          if (input) input.placeholder = '例: 菜寮捷運站1號出口 / 樂媽家自取';
+          if (input) input.placeholder = '例: 三重 / 中和';
           if (noteBox) noteBox.classList.remove('hidden');
           if (noteText) {
-            noteText.innerHTML = '可約菜寮捷運站1號出口或樂媽家自取，時間再和樂媽約';
+            noteText.innerHTML = '可約三重或中和面交自取，時間再和珈樂約';
           }
         } else {
           if (noteBox) noteBox.classList.add('hidden');
@@ -3319,12 +3319,12 @@ function updateAddSpecButton(productId) {
           <div class="space-y-1.5 leading-relaxed text-[11px]">
             <div class="flex justify-between items-center">
               <span class="text-gray-500">銀行代碼：</span>
-              <span class="font-bold text-gray-800 font-mono">822 中國信託商業銀行</span>
+              <span class="font-bold text-gray-800 font-mono">803 聯邦商業銀行</span>
             </div>
             <div class="flex justify-between items-center pt-1 border-t border-teal-100/60">
               <span class="text-gray-500">匯款帳號：</span>
               <div class="flex items-center space-x-2">
-                <span id="bank-account-num" class="font-mono font-black text-sm text-[#3F8A83] tracking-wider">107640068745</span>
+                <span id="bank-account-num" class="font-mono font-black text-sm text-[#3F8A83] tracking-wider">888502765407</span>
                 <button type="button" onclick="copyBankAccount()" class="bg-[#4E9E97] hover:bg-[#3F8A83] active:scale-95 text-white text-[10px] font-bold px-2 py-0.5 rounded-lg transition shadow-xs">
                   一鍵複製
                 </button>
@@ -3341,8 +3341,8 @@ function updateAddSpecButton(productId) {
 
         <!-- 其他付款方式 -->
         <div class="text-[11px] text-gray-700 bg-gray-50 border border-gray-200 rounded-xl p-3 leading-relaxed flex items-center justify-between gap-3">
-          <p>💚 需要 <b>LINE Pay</b> 或其他付款方式，請透過官方 LINE 聯繫樂媽</p>
-          <a href="https://lin.ee/vVgsyAv" target="_blank" rel="noopener" class="shrink-0 bg-[#06C755] text-white font-bold px-3 py-1.5 rounded-lg">加官方 LINE</a>
+          <p>💚 需要 <b>LINE Pay</b> 或其他付款方式，請透過官方 LINE 聯繫珈樂</p>
+          <a href="https://line.me/R/ti/p/@hsb9828w" target="_blank" rel="noopener" class="shrink-0 bg-[#06C755] text-white font-bold px-3 py-1.5 rounded-lg">加官方 LINE</a>
         </div>
 
         <!-- 關閉按鈕 -->
