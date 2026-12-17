@@ -1,0 +1,3357 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta property="og:title" content="珈樂 - 甜甜價精選團購">
+  <meta property="og:description" content="珈樂精選團購好物，線上下單超方便 ❤️">
+  <script>
+    // 🌐 新的購物網頁：google.script.run 改用 fetch 呼叫 Apps Script（StoreSite.js）
+    window.LELE_STATIC = true;
+    window.LELE_API_URL = "https://script.google.com/macros/s/AKfycbyzumUbFzlSmVbdAePQN9-kT0lWcrR0tzD_dnJ8tib6Gk7XyBgBjYjKni57kcy08-L88w/exec";
+    (function () {
+      function post(name, args) {
+        return fetch(window.LELE_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ api: name, args: args })
+        }).then(function (r) { return r.json(); });
+      }
+      // 網頁一打開就先去抓商品（不用等字型、排版程式載完），省 1～2 秒
+      var pre = null;
+      try {
+        var q = new URLSearchParams(location.search);
+        if (!(q.get('state') && (q.get('code') || q.get('error')))) {
+          var tk = '';
+          try { tk = localStorage.getItem('memberToken') || ''; } catch (e) {}
+          pre = { token: tk, p: post('getStorefrontData', [tk]) };
+          pre.p.catch(function () {});
+        }
+      } catch (e) {}
+      function call(name, args, ok, fail) {
+        var p;
+        if (pre && name === 'getStorefrontData' && args[0] === pre.token) { p = pre.p; pre = null; }
+        else p = post(name, args);
+        p
+          .then(function (res) {
+            if (res && res.ok) { if (ok) ok(res.result); return; }
+            var e = new Error((res && res.error) || '系統錯誤，請再試一次');
+            if (fail) fail(e); else console.error(e);
+          })
+          .catch(function (err) {
+            console.error(err);
+            var e = new Error('網路連線不穩，請再試一次');
+            if (fail) fail(e);
+          });
+      }
+      function runner(ok, fail) {
+        return new Proxy({}, {
+          get: function (_, prop) {
+            if (prop === 'withSuccessHandler') return function (h) { return runner(h, fail); };
+            if (prop === 'withFailureHandler') return function (h) { return runner(ok, h); };
+            return function () { call(String(prop), Array.prototype.slice.call(arguments), ok, fail); };
+          }
+        });
+      }
+      window.google = {
+        script: {
+          run: runner(null, null),
+          url: {
+            getLocation: function (cb) {
+              var p = {};
+              new URLSearchParams(location.search).forEach(function (v, k) { p[k] = v; });
+              cb({ parameter: p, hash: location.hash.replace(/^#/, '') });
+            }
+          }
+        }
+      };
+    })();
+  </script>
+  <title>珈樂 - 甜甜價精選團購</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+      -webkit-text-size-adjust: 100%;
+    }
+    /* 📱 手機版閱讀與操作優化 */
+    @media (max-width: 640px) {
+      /* 輸入框至少 16px，避免 iPhone 點輸入框時畫面自動放大 */
+      input, select, textarea { font-size: 16px !important; }
+      /* 放大過小的文字，手機上比較好閱讀 */
+      .text-\[9px\] { font-size: 11px !important; }
+      .text-\[10px\] { font-size: 12px !important; }
+      .text-\[11px\] { font-size: 13px !important; }
+      .text-xs { font-size: 13px !important; line-height: 1.5 !important; }
+      /* 按鈕好按一點 */
+      button { min-height: 36px; }
+      #products-grid { gap: 1rem; }
+      #search-cart-bar { padding: 1rem; }
+    }
+    /* 🛒 漂浮購物車按鈕：避開 iPhone 底部手勢列 */
+    #floating-cart-btn {
+      right: max(1rem, env(safe-area-inset-right));
+      bottom: max(1rem, env(safe-area-inset-bottom));
+    }
+    /* 2026-12-16 新版型 */
+    /* 商品圖片有些四周帶黑邊／黑色圓角（圖片本身的），稍微放大裁掉 */
+    .img-crop { transform: scale(1.12); }
+    .no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .section-en { font-family: Georgia, 'Times New Roman', 'Noto Serif TC', serif; letter-spacing: 0.06em; font-weight: 500; }
+    .clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    /* 留白給漂浮按鈕，避免擋到最後一個商品 */
+    main { padding-bottom: 6rem !important; }
+  </style>
+</head>
+<body class="bg-[#F5FAF9] text-gray-800 min-h-screen">
+
+  <!-- ================================================================= -->
+  <!-- 🚩【大字路標：頁面頂部導覽列】珈樂綠色版型（配合 LOGO 的湖水綠）：名稱、搜尋、購物車、查詢訂單、會員登入 -->
+  <!-- ================================================================= -->
+  <header id="site-header" class="bg-white/95 backdrop-blur border-b border-teal-100 sticky top-0 z-50 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 pt-3 pb-2 flex items-center gap-3">
+      <a href="#" onclick="goHome(event)" class="flex items-center gap-2 shrink-0 select-none">
+        <img src="https://love777plus.github.io/loveplus/logo.png" alt="珈樂" class="w-10 h-10 rounded-2xl object-cover shadow-sm bg-[#6BB3AC]" onerror="this.outerHTML='<div class=&quot;w-10 h-10 rounded-2xl bg-[#6BB3AC] text-white flex items-center justify-center text-xl shadow-sm&quot;>💚</div>'">
+        <div class="leading-tight hidden sm:block">
+          <div class="font-black text-[#2F716B] text-lg tracking-tight">珈樂 Love<span class="text-[#E25887]">+</span></div>
+          <div class="text-[10px] tracking-[0.25em] text-teal-500 font-semibold">LOVEPLUS SELECT</div>
+        </div>
+      </a>
+      <div class="relative flex-1 min-w-0">
+        <input
+          type="text"
+          id="search-input"
+          oninput="onSearchInput()"
+          placeholder="搜尋商品、分類、關鍵字…"
+          class="w-full bg-[#EEF7F5] border border-teal-100 focus:border-[#6BB3AC] focus:bg-white rounded-full pl-4 pr-10 py-2.5 text-sm transition outline-none"
+        >
+        <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-teal-300 pointer-events-none">🔍</span>
+      </div>
+      <button onclick="toggleCartDrawer(true)" aria-label="購物車" class="relative shrink-0 w-11 h-11 rounded-full bg-[#EEF7F5] hover:bg-teal-100 border border-teal-100 flex items-center justify-center text-lg transition">
+        🛒
+        <span id="cart-badge" class="absolute -top-1 -right-1 bg-[#4E9E97] text-white text-[11px] font-black min-w-[1.25rem] h-5 px-1 rounded-full flex items-center justify-center">0</span>
+      </button>
+    </div>
+    <div class="max-w-6xl mx-auto px-4 pb-3 grid grid-cols-2 gap-2">
+      <button type="button" onclick="openOrderModal()" class="rounded-full border border-teal-200 bg-white hover:bg-[#EEF7F5] text-[#3B7F79] text-sm font-bold py-2 transition">📦 查詢訂單</button>
+      <button type="button" id="member-nav-btn" onclick="openMemberModal()" class="rounded-full border border-teal-200 bg-white hover:bg-[#EEF7F5] text-[#3B7F79] text-sm font-bold py-2 transition">💚 LINE 會員登入</button>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-5">
+
+    <!-- 🎞️ 大橫幅輪播（公告中心的公告圖片） -->
+    <section id="hero" class="hidden mb-6">
+      <div class="relative rounded-3xl overflow-hidden shadow-sm bg-[#E2F1EE]">
+        <div id="hero-track" class="flex transition-transform duration-500 ease-out"></div>
+        <div id="hero-dots" class="absolute bottom-3 left-0 right-0 flex justify-center gap-1.5"></div>
+      </div>
+    </section>
+
+    <!-- ⭕ 圓形分類按鈕（商品表的分類） -->
+    <section id="category-circles" class="hidden mb-8 bg-[#E6F3F0] rounded-3xl py-5">
+      <div id="category-circles-row" class="flex gap-5 sm:gap-10 overflow-x-auto no-scrollbar px-5 sm:justify-center"></div>
+    </section>
+
+    <!-- 🗂️ 分區商品（新品上架、熱銷排行…，左右滑動） -->
+    <div id="home-sections" class="space-y-10 mb-10"></div>
+
+    <!-- 🛍️ 全部商品 -->
+    <section id="all-products" class="scroll-mt-32">
+      <div class="mb-4">
+        <h2 class="section-en text-2xl sm:text-3xl text-[#2C6B66]">ALL ITEMS</h2>
+        <p id="all-products-sub" class="text-sm text-teal-400 mt-1 font-medium">全部商品</p>
+      </div>
+
+      <!-- 分類標籤 -->
+      <div class="flex items-center space-x-2 overflow-x-auto no-scrollbar pb-3 mb-4" id="category-filters">
+        <button onclick="filterCategory('All')" id="btn-cat-All" class="text-xs bg-[#4E9E97] text-white font-bold px-4 py-2 rounded-full transition whitespace-nowrap shadow-sm">全部商品</button>
+      </div>
+
+      <!-- 載入動畫 -->
+      <div id="loading-spinner" class="py-20 text-center text-gray-500 font-medium text-sm">
+        <div class="animate-spin rounded-full h-10 w-10 border-b-2 border-[#4E9E97] mx-auto mb-4"></div>
+        好物載入中，請稍等一下…
+      </div>
+
+      <!-- 商品列表網格 -->
+      <div id="products-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 hidden">
+        <!-- 動態載入商品 -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 🛒【漂浮購物車按鈕】畫面往下滑時也一直固定在右下角 -->
+  <button
+    id="floating-cart-btn"
+    type="button"
+    onclick="toggleCartDrawer(true)"
+    aria-label="開啟購物車"
+    class="fixed z-40 bg-[#4E9E97] hover:bg-[#3F8A83] active:scale-95 text-white font-bold pl-4 pr-3 py-3 rounded-full shadow-xl shadow-[#4E9E97]/30 flex items-center gap-2 transition"
+  >
+    <span class="text-lg leading-none">🛒</span>
+    <span class="text-sm">購物車</span>
+    <span id="floating-cart-badge" class="bg-amber-400 text-[#3B7F79] text-xs font-black min-w-[1.5rem] h-6 px-1.5 rounded-full flex items-center justify-center">0</span>
+  </button>
+
+  <!-- ================================================================= -->
+  <!-- 🚩【大字路標：購物車抽屜側邊欄 (畫面右側抽屜)】 -->
+  <!-- ================================================================= -->
+  <!-- 💚 結帳前提醒 LINE 登入 -->
+  <div id="login-prompt" class="fixed inset-0 z-[60] bg-black/50 hidden items-center justify-center p-6">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-5 space-y-3 text-center">
+      <div class="text-3xl">💚</div>
+      <p class="font-extrabold text-gray-800">用 LINE 登入再結帳</p>
+      <p class="text-sm text-gray-600 leading-relaxed">下次自動帶入資料、隨時查訂單</p>
+      <a id="login-prompt-btn" href="#" target="_top" class="block w-full bg-[#06C755] hover:bg-[#05b34c] text-white font-extrabold py-3 rounded-xl">LINE 登入</a>
+      <button type="button" onclick="closeLoginPrompt()" class="block w-full border border-gray-200 text-gray-600 font-bold py-3 rounded-xl hover:bg-gray-50">先不用，直接結帳</button>
+      <p class="text-[11px] text-gray-400">購物車的商品會保留</p>
+    </div>
+  </div>
+  <div id="cart-drawer-overlay" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden transition-opacity" onclick="toggleCartDrawer(false)"></div>
+  <div id="cart-drawer" class="fixed top-0 right-0 bottom-0 w-full sm:w-[450px] bg-white z-50 shadow-2xl flex flex-col transform translate-x-full transition-transform duration-300">
+    
+    <!-- 購物車頁首 -->
+    <div class="bg-[#4E9E97] text-white p-5 flex items-center justify-between shrink-0 shadow-sm">
+      <div class="flex items-center space-x-2">
+        <span class="text-xl">🛒</span>
+        <h2 class="font-extrabold text-base tracking-wide">團購結帳購物車</h2>
+      </div>
+      <button onclick="toggleCartDrawer(false)" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold text-lg flex items-center justify-center transition">
+        ✕
+      </button>
+    </div>
+
+    <!-- 購物車內容區 -->
+    <div id="cart-drawer-body" class="flex-1 overflow-y-auto p-5 space-y-6">
+      
+      <!-- 空購物車提示 -->
+      <div id="cart-empty" class="text-center py-16 text-gray-400 space-y-3">
+        <div class="text-5xl">🛍️</div>
+        <p class="font-bold text-gray-600 text-sm">您的購物車目前是空的</p>
+        <p class="text-xs text-gray-400">快去挑選喜歡的熱銷商品吧！</p>
+      </div>
+
+      <!-- 購物車品項容器與標題 (修正：動態顯示選購商品) -->
+      <div id="cart-items-wrapper" class="space-y-3 hidden">
+        <div class="flex items-center justify-between pb-2 border-b border-gray-200">
+          <h3 class="font-bold text-xs text-gray-700 uppercase tracking-wider flex items-center space-x-1">
+            <span>📦 購物車商品明細</span>
+          </h3>
+          <span id="cart-items-count-text" class="text-xs font-bold text-[#4E9E97]">
+            共 0 件商品
+          </span>
+        </div>
+        <div id="cart-items" class="space-y-3">
+          <!-- 動態繪製品項 -->
+        </div>
+      </div>
+
+      <!-- 金額結算與組合折扣區 -->
+      <div id="cart-summary" class="bg-gray-50 border border-gray-200 rounded-2xl p-4 space-y-2.5 hidden">
+        <div class="flex justify-between items-center text-xs text-gray-600">
+          <span>原價總金額</span>
+          <span id="subtotal-val" class="font-bold text-gray-800">$0</span>
+        </div>
+        
+        <div id="discount-savings-row" class="flex justify-between items-center text-xs text-emerald-600 font-bold hidden">
+          <span>🎉 團購組合折扣省下</span>
+          <span id="savings-val">-$0</span>
+        </div>
+
+        <div class="flex justify-between items-center text-xs text-gray-600 pt-2 border-t border-gray-200">
+          <span>優惠折扣碼</span>
+          <input 
+            type="text" 
+            id="promo-input" 
+            oninput="onPromoInput()"
+            placeholder="輸入優惠碼"
+            autocomplete="off" autocapitalize="characters"
+            class="bg-white border border-gray-300 rounded-lg px-2.5 py-1 text-xs text-gray-800 w-36 text-right font-mono focus:border-[#4E9E97] focus:outline-none"
+          >
+        </div>
+        <div id="promo-msg" class="text-[11px] text-right hidden" aria-live="polite"></div>
+
+       <!-- 【新增這裡】折扣碼折抵金額顯示列 (應付金額上方) -->
+        <div id="promo-discount-row" class="flex justify-between items-center text-xs text-emerald-600 font-bold hidden">
+          <span id="applied-promo-name">🏷️ 優惠折扣碼折抵</span>
+          <span id="promo-savings-val">-$0</span>
+        </div>
+
+        <!-- 【新增】物流運費明細列 -->
+        <div id="shipping-fee-row" class="flex justify-between items-center text-xs text-gray-600 pt-2 border-t border-gray-200">
+          <span>🚚 物流運費</span>
+          <span id="shipping-fee-val" class="font-bold text-gray-800">$60</span>
+        </div>
+        <p id="free-ship-hint" class="hidden text-[11px] text-right font-bold text-emerald-600"></p>
+
+        <div class="flex justify-between items-center text-sm font-black text-gray-900 pt-3 border-t border-gray-200">
+          <span>應付總金額</span>
+          <span id="total-val" class="text-xl font-extrabold text-[#3F8A83]">$0</span>
+        </div>
+      </div>
+
+      <!-- 顧客配送與訂單表單區 -->
+      <div id="checkout-form-container" class="space-y-4 pt-2 border-t border-gray-100 hidden">
+        <h3 class="font-bold text-sm text-gray-800 flex items-center space-x-1">
+          <span>📋 填寫收件與訂購人資料</span>
+        </h3>
+        <!-- 💚 沒登入的客人：結帳前提醒用 LINE 登入（Patty 2026-12-16），不強制 -->
+        <div id="checkout-login-tip" class="hidden bg-[#06C755]/10 border border-[#06C755]/30 rounded-xl p-3 text-xs text-gray-700 space-y-2">
+          <p class="leading-relaxed"><b>💚 建議先用 LINE 登入再結帳</b><br>登入後下的訂單可以隨時在「查詢訂單」看到，下次結帳也會自動帶入 LINE 名稱和手機。</p>
+          <a id="checkout-login-btn" href="#" target="_top" class="block w-full text-center bg-[#06C755] hover:bg-[#05b34c] text-white font-extrabold py-2 rounded-xl">💚 用 LINE 登入（購物車會保留）</a>
+          <p class="text-[11px] text-gray-500">不登入也可以直接填資料下單，之後私訊官方 LINE 用「姓名＋手機末 4 碼」查訂單。</p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1">訂購人姓名 *</label>
+          <input type="text" id="cust-name" required placeholder="請輸入真實姓名" class="w-full bg-gray-50 border border-gray-200 focus:bg-white focus:border-[#4E9E97] rounded-xl px-3.5 py-2 text-xs text-gray-800 outline-none transition">
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">LINE 顯示名稱</label>
+            <input type="text" id="cust-line" placeholder="例: 珈樂" class="w-full bg-gray-50 border border-gray-200 focus:bg-white focus:border-[#4E9E97] rounded-xl px-3.5 py-2 text-xs text-gray-800 outline-none transition">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">手機號碼 *</label>
+            <input type="tel" id="cust-phone" required placeholder="0912345678" class="w-full bg-gray-50 border border-gray-200 focus:bg-white focus:border-[#4E9E97] rounded-xl px-3.5 py-2 text-xs text-gray-800 outline-none transition">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1">配送方式 *</label>
+          <select id="cust-shipping-method" onchange="toggleAddressPlaceholder(); applyPromoCode();" class="w-full bg-gray-50 border border-gray-200 focus:bg-white focus:border-[#4E9E97] rounded-xl px-3.5 py-2 text-xs text-gray-800 outline-none transition">
+            <option value="7-11店到店" data-fee="60">7-11 店到店 ($60)</option>
+            <option value="全家店到店" data-fee="60">全家 店到店 ($60)</option>
+            <option value="宅配到府" data-fee="80">宅配到府 ($80)</option>
+            <option value="自取" data-fee="0">面交自取 (免運費)</option>
+          </select>
+          <!-- 💡 材積與物流備註修飾提示區 -->
+          <div id="shipping-note-box" class="mt-1.5 p-2 bg-amber-50/80 border border-amber-200/80 rounded-xl text-[11px] text-amber-800 leading-relaxed">
+            <span id="shipping-note-text">⚠️ 溫馨提醒：超商取貨若超過材積與重量限制，需配合拆單或改以宅配出貨喔！</span>
+          </div>
+        </div>
+
+        <!-- 配送地址 / 超商門市 雙欄位切換區 -->
+        <div id="shipping-cvs-container" class="space-y-2">
+          <!-- 超商取貨專用：雙欄位 (門市名稱 + 店號) -->
+          <div id="cvs-fields-group" class="space-y-2">
+            <div class="mb-0.5">
+              <label class="block text-xs font-bold text-gray-700">超商門市資訊 *</label>
+            </div>
+
+            <!-- 🗺️ 開啟官方門市查詢（依配送方式自動切換 7-11 / 全家） -->
+            <a id="cvs-lookup-link" href="https://emap.pcsc.com.tw/" target="_blank" rel="noopener"
+               class="w-full bg-rose-50 hover:bg-rose-100 text-[#3F8A83] font-bold py-2.5 px-3 rounded-xl border border-rose-200 text-xs flex items-center justify-center gap-1.5 transition">
+              <span id="cvs-lookup-text">🔍 開啟 7-11 門市查詢 ↗</span>
+            </a>
+            <p class="text-[11px] text-gray-500 leading-relaxed">查到門市後，請把「門市名稱」和「6 位店號」填到下面兩格。</p>
+            
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[11px] font-semibold text-gray-500 mb-1">1. 取貨門市名稱 *</label>
+                <input type="text" id="cust-cvs-name" placeholder="例: 7-11 樂華門市" class="w-full bg-gray-50 border border-gray-200 focus:bg-white focus:border-[#4E9E97] rounded-xl px-3 py-2 text-xs text-gray-800 outline-none transition">
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-gray-500 mb-1">2. 門市 6 位店號 *</label>
+                <input type="text" id="cust-cvs-code" placeholder="例: 123456" class="w-full bg-gray-50 border border-gray-200 focus:bg-white focus:border-[#4E9E97] rounded-xl px-3 py-2 text-xs text-gray-800 outline-none transition font-mono">
+              </div>
+            </div>
+          </div>
+
+          <!-- 宅配/自取專用：單一地址欄位 -->
+          <div id="home-address-group" class="hidden space-y-1">
+            <label class="block text-xs font-bold text-gray-700 mb-1" id="address-label">收件地址 *</label>
+            <input type="text" id="cust-address" placeholder="例: 新北市永和區中山路一段123號5樓" class="w-full bg-gray-50 border border-gray-200 focus:bg-white focus:border-[#4E9E97] rounded-xl px-3.5 py-2 text-xs text-gray-800 outline-none transition">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1">帳號末五碼 (必填)</label>
+          <input type="text" id="cust-account-last5" placeholder="請輸入匯款/轉帳帳號末五碼，其他支付請備註" class="w-full bg-gray-50 border border-gray-200 focus:bg-white focus:border-[#4E9E97] rounded-xl px-3.5 py-2 text-xs text-gray-800 outline-none transition font-mono">
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1">備註說明 (選填)</label>
+          <input type="text" id="cust-note" placeholder="想和珈樂說說話" class="w-full bg-gray-50 border border-gray-200 focus:bg-white focus:border-[#4E9E97] rounded-xl px-3.5 py-2 text-xs text-gray-800 outline-none transition">
+        </div>
+
+        <button onclick="submitOrder()" id="btn-submit-order" class="w-full bg-[#3F8A83] hover:bg-[#2F716B] text-white font-extrabold py-3 px-4 rounded-xl shadow-lg shadow-[#3F8A83]/20 transition duration-200 text-sm mt-3 flex items-center justify-center space-x-2">
+          <span>🚀 確認下單 </span>
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 🔒 會員開通視窗（限會員商品） -->
+  <div id="member-modal" class="hidden fixed inset-0 z-[80] bg-black/50 flex items-center justify-center p-4" onclick="if(event.target===this) closeMemberModal()">
+    <div class="bg-white rounded-3xl shadow-xl w-full max-w-sm p-6 space-y-4 relative">
+      <button type="button" onclick="closeMemberModal()" class="absolute top-3 right-4 text-gray-400 hover:text-gray-700 text-xl">×</button>
+      <div class="text-center space-y-1">
+        <div id="member-modal-icon" class="text-4xl">💚</div>
+        <h3 id="member-modal-title" class="font-extrabold text-lg text-gray-800">LINE 會員</h3>
+      </div>
+      <div id="member-modal-body" class="space-y-3 text-sm text-gray-600"></div>
+    </div>
+  </div>
+
+  <!-- 📦 查詢訂單視窗 -->
+  <div id="order-modal" class="hidden fixed inset-0 z-[80] bg-black/50 flex items-end sm:items-center justify-center sm:p-4" onclick="if(event.target===this) closeOrderModal()">
+    <div class="bg-[#F7FBFA] rounded-t-3xl sm:rounded-3xl shadow-xl w-full sm:max-w-md max-h-[90vh] overflow-y-auto p-5 space-y-4 relative">
+      <button type="button" onclick="closeOrderModal()" class="absolute top-3 right-4 text-gray-400 hover:text-gray-700 text-xl">×</button>
+      <div class="text-center">
+        <p class="section-en text-xs text-teal-400">MY ORDERS</p>
+        <h3 class="font-extrabold text-lg text-[#2C6B66]">📦 查詢訂單</h3>
+      </div>
+      <div id="order-mine"></div>
+      <div class="bg-white border border-teal-100 rounded-2xl p-4 space-y-2">
+        <p class="text-xs font-bold text-gray-500">用下單時的姓名＋手機末 4 碼查詢</p>
+        <div class="flex gap-2">
+          <input id="lookup-name" type="text" placeholder="姓名" class="flex-1 min-w-0 bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm outline-none focus:border-[#6BB3AC]">
+          <input id="lookup-phone" type="tel" inputmode="numeric" maxlength="10" placeholder="手機末4碼" class="w-28 bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm outline-none focus:border-[#6BB3AC]">
+        </div>
+        <button type="button" onclick="submitOrderLookup()" class="w-full bg-[#4E9E97] hover:bg-[#3F8A83] text-white font-bold py-2.5 rounded-xl text-sm">🔍 查詢</button>
+        <div id="lookup-result" class="pt-1"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================================= -->
+  <!-- 🚩【大字路標：前端 JavaScript 邏輯運算區】 -->
+  <!-- ================================================================= -->
+  <script>
+  // =================================================================
+  // 🚩【第一部分：全域變數與初始化區】👉 放在最前面！
+  // =================================================================
+    let products = [];
+    let media = [];
+    let announcements = [];
+    let shippingSettings = { free_min: 0 }; // 🚚 滿額免運金額（後台設定）
+    let promotionTypesFromAnnouncement = [];
+    let promotionTagsFromAnnouncement = [];
+    let cart = []; // item: { product, variant, qty, groupedName }
+
+    // 🎟️ 優惠碼改由後台（試算表「優惠碼」）管理，輸入時向伺服器確認；下單時伺服器會再檢查一次
+    let promoState = { code: '', status: '', rule: null, message: '' }; // status: checking / ok / bad
+    let promoTimer = null;
+
+    // 🔒 限會員商品：會員憑證存在手機裡，登入一次就記住
+    const memberLoginResult = {};
+    let memberToken = '';
+    try { memberToken = localStorage.getItem('memberToken') || ''; } catch (e) {}
+    let memberInfo = { status: '', approved: false, login_ready: false, login_url: '' };
+
+   // ==========================================
+    // 🌟【頁面初始化區】
+    // ==========================================
+    window.onload = function() {
+      // 🌐 新的購物網頁（GitHub Pages）：LINE 登入完回來時網址帶 code、state，先送到後端換成會員憑證
+      if (window.LELE_STATIC) {
+        const q = new URLSearchParams(location.search);
+        if (q.get('state') && (q.get('code') || q.get('error'))) {
+          const params = { code: q.get('code') || '', state: q.get('state'), error: q.get('error') || '' };
+          try { history.replaceState(null, '', location.pathname); } catch (e) {}
+          google.script.run
+            .withSuccessHandler(res => { Object.assign(memberLoginResult, res || {}); startStorefront(); })
+            .withFailureHandler(() => { memberLoginResult.error = 'LINE 登入沒有成功，請再試一次'; startStorefront(); })
+            .memberLogin(params);
+          return;
+        }
+      }
+      startStorefront();
+    };
+
+    function startStorefront() {
+      let isGoogleEnv = (typeof google !== 'undefined');
+
+      // 🔒 剛用 LINE 登入回來：把會員憑證存在這支手機
+      let openMemberAfterLoad = false;
+      if (memberLoginResult.token) {
+        memberToken = memberLoginResult.token;
+        try { localStorage.setItem('memberToken', memberToken); } catch (e) {}
+        openMemberAfterLoad = false; // 第二間店沒有限會員商品，登入完不用跳出開通視窗
+      } else if (memberLoginResult.error && !memberToken) {
+        setTimeout(() => alert(memberLoginResult.error), 300);
+      }
+
+      if (isGoogleEnv) {
+        // 🌐 新的購物網頁：先用這支手機上次存的商品資料馬上顯示，背景再抓最新的（有變才重畫）
+        let shownJson = '';
+        if (window.LELE_STATIC) {
+          try {
+            const saved = JSON.parse(localStorage.getItem('storeDataCache') || 'null');
+            if (saved && saved.t > Date.now() - 6 * 3600 * 1000 && saved.token === memberToken && saved.json) {
+              shownJson = saved.json;
+              onInitialDataLoaded(JSON.parse(saved.json));
+            }
+          } catch (e) { shownJson = ''; }
+        }
+        google.script.run
+          .withSuccessHandler(data => {
+            if (window.LELE_STATIC) {
+              const json = JSON.stringify(data || {});
+              try { localStorage.setItem('storeDataCache', JSON.stringify({ t: Date.now(), token: memberToken, json: json })); } catch (e) {}
+              if (json !== shownJson) onInitialDataLoaded(data);
+            } else {
+              onInitialDataLoaded(data);
+            }
+            if (openMemberAfterLoad) { openMemberModal(); return; }
+            // 從 LINE 商品卡片點進來（網址有 p=商品編號）：直接打開那個商品（只開一次）
+            try {
+              const pq = new URLSearchParams(location.search).get('p');
+              if (pq && !window.__openedDeepLink) { window.__openedDeepLink = true; openProductGalleryModal(pq, 0); }
+            } catch (e) {}
+          })
+          .withFailureHandler(err => {
+            if (!shownJson) alert('商品資料載入失敗，請重新整理再試一次');
+          })
+          .getStorefrontData(memberToken);
+      }
+
+      if (!isGoogleEnv) {
+        simulateLocalData();
+      }
+    }
+
+    // =================================================================
+  // 🚩【第二部分：基礎輔助與計算函式區】👉 接在全域變數後面
+  // =================================================================
+  
+  function getGroupTotalQty(productId) {
+    return cart.filter(i => i.product.product_id === productId).reduce((sum, i) => sum + i.qty, 0);
+  }
+
+  function isDiscountActive(applyVal) {
+    const val = (applyVal || "").toString().trim().toLowerCase();
+    return ["有", "是", "true", "y", "yes", "全部", "後續"].includes(val);
+  }
+
+  // ... 接著放 getDiscountDisplayString、calculateDiscountedPrice、calculateItemSubtotal、addToCartBatch 等其他函式 ...
+
+    // ==========================================
+    // 🌟【資料接收區】這功能是負責：接收後端 GAS 傳回的試算表資料，進行多規格分組，並解析 Announcement/公告中心的標籤
+    // ==========================================
+    function onInitialDataLoaded(data) {
+      // 🌟 停售的規格不顯示在前台（全部規格都停售時，整個商品不顯示）
+      // 🌟 已過結單日的也不顯示（結單日當天還可以買；沒寫結單日 = 長期商品）
+      const todayTW = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Taipei' });
+      const isExpired = p => {
+        const m = String(p.cutoff_date || '').match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
+        if (!m) return false;
+        return (m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2)) < todayTW;
+      };
+      products = (data.products || []).filter(p =>
+        !['inactive', '停售', '停用', '下架'].includes(String(p.variants_status || '').trim().toLowerCase()) &&
+        !isExpired(p)
+      );
+      media = data.media || [];
+      announcements = data.announcements || [];
+      if (data.shipping_settings) shippingSettings = data.shipping_settings;
+      if (data.member) memberInfo = data.member;
+
+      extractPromotionOptionsFromAnnouncement(data);
+      groupProductsData();
+      
+      document.getElementById('loading-spinner').classList.add('hidden');
+      document.getElementById('products-grid').classList.remove('hidden');
+
+      restoreCart();
+      renderAnnouncements();
+      renderCategoryFilters();
+      renderProducts('All');
+      renderHome();
+      updateMemberNav();
+      if (cart.length > 0) updateCartUI();
+    }
+
+    // 🛒 購物車存在這支手機：重新整理、LINE 登入回來都還在（Patty 2026-12-16：登入後購物車被清空）
+    //    只存商品編號、規格、數量；價格每次用最新的商品資料重算，下架的商品自動拿掉
+    function saveCart() {
+      try {
+        localStorage.setItem('cartV2', JSON.stringify(cart.map(c => ({ id: c.product.product_id, v: c.variant, q: c.qty }))));
+      } catch (e) {}
+    }
+    function restoreCart() {
+      let saved = null;
+      if (cart.length > 0) saved = cart.map(c => ({ id: c.product.product_id, v: c.variant, q: c.qty }));
+      else { try { saved = JSON.parse(localStorage.getItem('cartV2') || 'null'); } catch (e) {} }
+      if (!Array.isArray(saved)) return;
+      const next = [];
+      saved.forEach(s => {
+        const g = groupedProducts.find(p => String(p.product_id) === String(s.id));
+        const q = Math.floor(Number(s.q) || 0);
+        if (!g || q <= 0) return;
+        if (g.specInfo && Object.keys(g.specInfo).length > 0 && !g.specInfo[s.v]) return; // 規格已停售
+        next.push({ product: getProductForSpec(g, s.v), variant: s.v, qty: q });
+      });
+      cart = next;
+    }
+
+    // ==========================================
+    // 🧪【本地測試區】這功能是負責：在沒有 GAS 環境或單機測試時，提供模擬的試算表商品與 Announcement 公告標籤資料
+    // ==========================================
+    function simulateLocalData() {
+      console.log("偵測為本地測試環境，載入模擬資料");
+      onInitialDataLoaded({
+        products: [
+          { product_id: "P0001", product_name: "日韓爆款珪藻土吸水地墊", supplier_name: "大創批發", category_name: "生活居家", product_description: "超強瞬吸水分，防滑安全，美觀大方，清洗超容易！", option_value: "大理石紋", product_price: 299, product_cost: 150, discount_apply: "有", discount_condition: "滿2件", discount_type: "公式", discount_content: "-50", promotion_type: "熱銷推薦", promotion_tags: "生活居家,日韓連線", promotion_scope: "常態推薦", product_status: "上架" },
+          { product_id: "P0001", product_name: "日韓爆款珪藻土吸水地墊", supplier_name: "大創批發", category_name: "生活居家", product_description: "超強瞬吸水分，防滑安全，美觀大方，清洗超容易！", option_value: "質感灰", product_price: 299, product_cost: 150, discount_apply: "有", discount_condition: "滿2件", discount_type: "公式", discount_content: "-50", promotion_type: "熱銷推薦", promotion_tags: "生活居家,日韓連線", promotion_scope: "常態推薦", product_status: "上架" },
+          { product_id: "P0002", product_name: "有機金盞花溫和嬰幼兒洗沐兩用慕斯 500ml", supplier_name: "母嬰嚴選", category_name: "母嬰", product_description: "溫和無刺淚成分，專為嬰幼兒嬌嫩肌膚設計，洗髮洗澡一瓶搞定。", option_value: "單瓶裝 (500ml)", product_price: 580, product_cost: 280, discount_apply: "有", discount_condition: "滿2件", discount_type: "公式", discount_content: "-80", promotion_type: "熱銷推薦", promotion_tags: "母嬰,團購爆款", promotion_scope: "常態推薦", product_status: "上架" },
+          { product_id: "P0003", product_name: "小農手作烘焙綜合堅果", supplier_name: "陽光堅果", category_name: "零食", product_description: "低溫烘焙，保留堅果完整營養與爽脆原味，無防腐劑添加。", option_value: "原味", product_price: 199, product_cost: 95, discount_apply: "有", discount_condition: "滿3件", discount_type: "指定金額", discount_content: "150", promotion_type: "限時下殺", promotion_tags: "零食,好物分享", promotion_scope: "常態推薦", product_status: "上架" }
+        ],
+        media: [],
+        announcements: [
+          { announcement_title: "歡慶珈樂開張！全館精選團購多件享甜甜價，組合折扣超划算！", promotion_type_name: "熱銷推薦", promotion_tags_name: "生活居家" },
+          { promotion_type_name: "限時下殺", promotion_tags_name: "日韓連線" },
+          { promotion_type_name: "新品特惠", promotion_tags_name: "團購爆款" }
+        ],
+        promotion_options: {
+          types: ["熱銷推薦", "限時下殺", "新品特惠"],
+          tags: ["生活居家", "日韓連線", "團購爆款"]
+        }
+      });
+    }
+
+    // ==========================================
+    // 🏷️【公告標籤讀取區】這功能是負責：專門從 Announcement/公告中心 解析 promotion_type_name (推廣類型) 與 promotion_tags_name (情境標籤)
+    // ==========================================
+    function extractPromotionOptionsFromAnnouncement(data) {
+      promotionTypesFromAnnouncement = [];
+      promotionTagsFromAnnouncement = [];
+
+      if (data.promotion_options) {
+        if (Array.isArray(data.promotion_options.types)) {
+          promotionTypesFromAnnouncement = data.promotion_options.types.filter(Boolean);
+        }
+        if (Array.isArray(data.promotion_options.tags)) {
+          promotionTagsFromAnnouncement = data.promotion_options.tags.filter(Boolean);
+        }
+      }
+
+      if (Array.isArray(data.announcements)) {
+        data.announcements.forEach(item => {
+          if (item.promotion_type_name) {
+            const val = item.promotion_type_name.toString().trim();
+            if (val && !promotionTypesFromAnnouncement.includes(val)) {
+              promotionTypesFromAnnouncement.push(val);
+            }
+          }
+          if (item.promotion_tags_name) {
+            const val = item.promotion_tags_name.toString().trim();
+            if (val && !promotionTagsFromAnnouncement.includes(val)) {
+              promotionTagsFromAnnouncement.push(val);
+            }
+          }
+        });
+      }
+
+      if (promotionTypesFromAnnouncement.length === 0) {
+        promotionTypesFromAnnouncement = ['熱銷推薦', '限時下殺', '新品特惠', '滿件免運'];
+      }
+      if (promotionTagsFromAnnouncement.length === 0) {
+        promotionTagsFromAnnouncement = ['生活居家', '日韓連線', '團購爆款', '零食', '韓國連線', '美食', '母嬰', '保養', '好物分享'];
+      }
+    }
+
+    // ==========================================
+// 📦【商品規格與素材中心整合區】
+// 依據 relation_id、media_cover(封面優先) 與 media_sort
+// 完整讀取所有素材圖片，並依 product_id 整合商品規格
+// ==========================================
+let groupedProducts = [];
+
+function groupProductsData() {
+  let groups = {};
+
+  // ==========================================
+  // 1. 建立 Media 素材中心快速對應表
+  //    依 relation_id 歸類同一個關聯編號的所有素材
+  // ==========================================
+  let mediaListMap = {};
+
+  if (typeof media !== 'undefined' && Array.isArray(media)) {
+    const rawMediaGroups = {};
+
+    media.forEach(m => {
+      const relId = (m.relation_id || m.product_id || '').toString().trim();
+      const imgUrl = (m.media_url || m.url || m.image_url || '').toString().trim();
+
+      if (relId && imgUrl) {
+        if (!rawMediaGroups[relId]) {
+          rawMediaGroups[relId] = [];
+        }
+
+        // 是否為封面
+        const isCover = ['TRUE', 'Y', 'YES', '1', '是'].includes(String(m.media_cover).trim().toUpperCase());
+
+        // 顯示排序
+        let sortNum = parseInt(m.media_sort, 10);
+        if (isNaN(sortNum)) {
+          sortNum = 999;
+        }
+
+        rawMediaGroups[relId].push({
+          url: imgUrl,
+          isCover: isCover,
+          sort: sortNum,
+          media_type: m.media_type || 'image',
+          media_id: m.media_id || ''
+        });
+      }
+    });
+
+    // ==========================================
+    // 依據規則排序：
+    // 1. 封面圖優先
+    // 2. media_sort 數字小者優先
+    // ==========================================
+    Object.keys(rawMediaGroups).forEach(relId => {
+      const sortedList = rawMediaGroups[relId].sort((a, b) => {
+        if (a.isCover && !b.isCover) return -1;
+        if (!a.isCover && b.isCover) return 1;
+        return a.sort - b.sort;
+      });
+
+      // 萃取所有圖片網址並去重
+      const urls = [];
+
+      sortedList.forEach(item => {
+        if (item.url && !urls.includes(item.url)) {
+          urls.push(item.url);
+        }
+      });
+
+      mediaListMap[relId] = urls;
+    });
+  }
+
+  // ==========================================
+  // 2. 開始進行商品分組與資料整合
+  // ==========================================
+  products.forEach(p => {
+    const id = p.product_id;
+
+    if (!id) return;
+
+    // ==========================================
+    // 第一次遇到這個 product_id
+    // ==========================================
+    if (!groups[id]) {
+
+      // Media Center 所有圖片
+      const mediaImages = mediaListMap[id] || [];
+
+      // Product Database 備援圖片
+      const fallbackImg =
+        (p.product_image || p.image || '').toString().trim();
+
+      // 組合完整圖片陣列
+      let finalImages =
+        mediaImages.length > 0
+          ? [...mediaImages]
+          : (fallbackImg ? [fallbackImg] : []);
+
+      // 第一張作為封面
+      const primaryImage =
+        finalImages.length > 0
+          ? finalImages[0]
+          : 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=800&auto=format&fit=crop&q=80';
+
+      groups[id] = {
+        product_id: p.product_id,
+        product_name: p.product_name,
+        supplier_name: p.supplier_name,
+        category_name: p.category_name,
+        product_description: p.product_description,
+        product_price: Number(p.product_price || p.price || 0),
+        product_cost: Number(p.product_cost || p.cost || 0),
+
+        discount_apply: p.discount_apply,
+        discount_condition: p.discount_condition,
+        discount_type: p.discount_type,
+        discount_content: p.discount_content,
+
+        promotion_type: p.promotion_type || p.promotion_type_name || '',
+        promotion_tags: p.promotion_tags || p.promotion_tags_name || '',
+        // 🚚 運費規則（一般／免運／滿額免運）、可用配送（空白 = 超商宅配都可以）
+        shipping_rule: normShipRule(p.shipping_rule),
+        shipping_methods: String(p.shipping_methods || ''),
+
+        product_status: p.product_status,
+
+        // 🔒 限會員商品（沒開通會員時，伺服器不會給圖片）
+        members_only: isMembersOnlyValue(p.members_only),
+
+        // 🎨 多規格名稱，例：「顏色 / 尺碼」（舊商品是空白 → 單一下拉選單）
+        option_name: (p.option_name || '').toString().trim(),
+
+        product_image: primaryImage,
+        product_images: finalImages,
+
+        // ==========================================
+        // 商品規格
+        // ==========================================
+        options: [],
+
+        // 🌟 每個規格各自的售價與成本，例：{ "黑L": { price: 320, cost: 220 } }
+        specInfo: {},
+
+        // ==========================================
+        // 同一 product_id 實際資料列數
+        // 一個規格一列
+        // ==========================================
+        optionRowCount: 0
+      };
+    }
+
+    // ==========================================
+    // 每讀到同一 product_id 的一筆資料
+    // 就累計一列
+    // ==========================================
+    groups[id].optionRowCount++;
+    if (!groups[id].option_name && p.option_name) {
+      groups[id].option_name = p.option_name.toString().trim();
+    }
+
+    // ==========================================
+    // 收集規格
+    // 相同規格不重複加入
+    // ==========================================
+    const optionValue = (p.option_value || '').toString().trim();
+
+    if (
+      optionValue &&
+      !groups[id].options.includes(optionValue)
+    ) {
+      groups[id].options.push(optionValue);
+      groups[id].specInfo[optionValue] = {
+        price: Number(p.product_price || p.price || 0),
+        cost: Number(p.product_cost || p.cost || 0)
+      };
+    }
+  });
+
+  // ==========================================
+  // 3. 完成商品分組
+  // ==========================================
+  groupedProducts = Object.values(groups);
+}
+
+// ==========================================
+// 💲【規格售價區】每個規格使用自己的售價
+// ==========================================
+
+// 取得某規格的售價
+function getSpecPrice(product, spec) {
+  const info = product.specInfo && product.specInfo[spec];
+  return info ? info.price : Number(product.product_price || 0);
+}
+
+// 放進購物車用的商品資料：售價與成本換成該規格自己的
+function getProductForSpec(product, spec) {
+  const info = product.specInfo && product.specInfo[spec];
+  return info
+    ? { ...product, product_price: info.price, product_cost: info.cost }
+    : product;
+}
+
+// 商品卡片上的價格：各規格不同價時顯示「$300 ~ $320」
+function getPriceRangeText(product) {
+  const prices = (product.options || []).map(opt => getSpecPrice(product, opt));
+  if (prices.length === 0) return '$' + (product.product_price || 0);
+  const min = Math.min(...prices);
+  const max = Math.max(...prices);
+  return min === max ? '$' + min : '$' + min + ' ~ $' + max;
+}
+
+// 規格選單上的文字：各規格不同價時加上價格「黑L（$320）」
+function getSpecLabel(product, spec) {
+  const prices = (product.options || []).map(opt => getSpecPrice(product, opt));
+  return new Set(prices).size > 1 ? spec + '（$' + getSpecPrice(product, spec) + '）' : spec;
+}
+
+// ==========================================
+// 🎨【多規格選擇器】例：顏色 × 尺碼 → 兩個分開的選單
+// 每個組合在試算表是一列，規格內容寫成「卡其色 / S」，規格名稱寫「顏色 / 尺碼」
+// 舊商品（規格名稱空白）維持原本的單一下拉選單
+// ==========================================
+function splitSpecParts(value) {
+  return String(value || '').split(/[\/／]/).map(s => s.trim());
+}
+
+function escapeSpecHtml(s) {
+  return String(s === undefined || s === null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+// 回傳 [{ name: "顏色", values: [...] }, ...]；不是多規格就回傳 null
+function getSpecDims(product) {
+  if (!product) return null;
+  if (product._specDims !== undefined) return product._specDims;
+  let dims = null;
+  let names = splitSpecParts(product.option_name).filter(Boolean);
+  const opts = product.options || [];
+  // 規格名稱空白，但每個規格都寫成「卡其色 / S」（斜線前後有空格）→ 也拆成分開的選單
+  if (names.length === 0 && opts.length > 1 && opts.every(o => /\s[\/／]\s/.test(String(o)))) {
+    const n = splitSpecParts(opts[0]).length;
+    if (n >= 2 && n <= 3) names = Array.from({ length: n }, (_, i) => '選項' + (i + 1));
+  }
+  if (names.length >= 2 && opts.length > 0) {
+    const values = names.map(() => []);
+    const ok = opts.every(o => {
+      const parts = splitSpecParts(o);
+      if (parts.length !== names.length || parts.some(x => !x)) return false;
+      parts.forEach((x, i) => { if (!values[i].includes(x)) values[i].push(x); });
+      return true;
+    });
+    if (ok) dims = names.map((name, i) => ({ name, values: values[i] }));
+  }
+  product._specDims = dims;
+  return dims;
+}
+
+// 依各選單的選擇找出組合（找不到 = 這個組合沒有賣）
+function findSpecCombo(product, parts) {
+  const key = parts.join('|');
+  return (product.options || []).find(o => splitSpecParts(o).join('|') === key) || '';
+}
+
+// 規格選擇器 HTML
+// selectClass：真正存放規格的 <select> 的 class；selectAttrs：額外屬性（id、onchange…）
+function renderSpecSelector(product, optionList, selected, selectClass, selectAttrs) {
+  const optionsHtml = optionList
+    .map(opt => `<option value="${escapeSpecHtml(opt)}" ${opt === selected ? 'selected' : ''}>${escapeSpecHtml(product ? getSpecLabel(product, opt) : opt)}</option>`)
+    .join('');
+  const dims = getSpecDims(product);
+  if (!dims) {
+    return `<select class="${selectClass}" ${selectAttrs || ''}>${optionsHtml}</select>`;
+  }
+  let parts = splitSpecParts(selected);
+  if (parts.length !== dims.length) parts = dims.map(d => d.values[0]);
+  const dimsHtml = dims.map((d, i) => `
+    <label class="flex items-center gap-1 bg-white border border-gray-200 rounded-lg px-1.5 py-0.5 max-w-full">
+      <span class="text-[10px] text-gray-400 shrink-0">${escapeSpecHtml(d.name)}</span>
+      <select class="dim-select bg-transparent text-xs font-semibold text-gray-700 focus:outline-none cursor-pointer max-w-[7rem]" onchange="onSpecDimChange(this)">
+        ${d.values.map(v => `<option value="${escapeSpecHtml(v)}" ${v === parts[i] ? 'selected' : ''}>${escapeSpecHtml(v)}</option>`).join('')}
+      </select>
+    </label>
+  `).join('');
+  return `
+    <div class="spec-dims flex-1 min-w-0 flex flex-wrap items-center gap-1" data-pid="${escapeSpecHtml(product.product_id)}">
+      ${dimsHtml}
+      <span class="spec-dim-note text-[10px] font-bold">${getSpecDimNote(product, findSpecCombo(product, parts))}</span>
+      <select class="${selectClass} spec-value hidden" ${selectAttrs || ''}>${optionsHtml}</select>
+    </div>
+  `;
+}
+
+function getSpecDimNote(product, combo) {
+  if (!combo) return '<span class="text-red-500">此組合沒有販售</span>';
+  const prices = (product.options || []).map(opt => getSpecPrice(product, opt));
+  return new Set(prices).size > 1 ? '<span class="text-[#4E9E97]">$' + getSpecPrice(product, combo) + '</span>' : '';
+}
+
+// 任一個規格選單改變 → 更新真正的規格值（沒有這個組合就是空白，加入購物車時會提醒）
+function onSpecDimChange(el) {
+  const wrap = el.closest('.spec-dims');
+  if (!wrap) return;
+  const pid = wrap.getAttribute('data-pid');
+  const product = groupedProducts.find(p => String(p.product_id) === String(pid)) ||
+    (typeof currentGalleryProduct !== 'undefined' ? currentGalleryProduct : null);
+  if (!product) return;
+  const parts = Array.from(wrap.querySelectorAll('.dim-select')).map(s => s.value);
+  const combo = findSpecCombo(product, parts);
+  const hidden = wrap.querySelector('select.spec-value');
+  if (hidden) {
+    hidden.value = combo;
+    if (!combo) hidden.selectedIndex = -1;
+    hidden.dispatchEvent(new Event('change'));
+  }
+  const note = wrap.querySelector('.spec-dim-note');
+  if (note) note.innerHTML = getSpecDimNote(product, combo);
+  if (typeof updateAddSpecButton === 'function' && document.getElementById(`spec-rows-${pid}`)) {
+    updateAddSpecButton(pid);
+  }
+}
+
+    // ==========================================
+    // 📢【公告跑馬燈區】
+    // ==========================================
+    function renderAnnouncements() {
+      const banner = document.getElementById('announcement-text');
+      if (!banner) return;
+
+      // 先給預設文字
+      let text = "歡迎光臨珈樂！全館商品滿件直接享團購甜甜價！";
+
+      const hasAnnouncement = (announcements && announcements.length > 0);
+      if (hasAnnouncement) {
+        const item = announcements[0];
+        if (item.announcement_title || item.announcement_description) {
+          text = item.announcement_title || item.announcement_description;
+        }
+      }
+
+      banner.innerText = text;
+    }
+
+    // ==========================================
+    // 🔘【推廣標籤按鈕區】這功能是負責：讀取 Announcement/公告中心 之 promotion_type_name 與 promotion_tags_name 動態產生選單
+    // ==========================================
+    function renderCategoryFilters() {
+      const container = document.getElementById('category-filters');
+      let html = `<button onclick="filterCategory('All')" id="btn-cat-All" class="text-xs bg-[#4E9E97] text-white font-bold px-4 py-2 rounded-full transition whitespace-nowrap shadow-sm">全部</button>`;
+
+      // 按鈕：商品分類 ＋ 情境標籤 ＋ 推廣類型（去掉重複）
+      // 只放商品分類（Patty 2026-12-16：公告的標籤不要放進來；首頁各分區的「看全部」還是可以用標籤篩選）
+      const filterLabels = getVisibleCategories();
+      if (filterLabels.length > 0) {
+        filterLabels.forEach(tag => {
+          html += `<button onclick="filterCategory('tag:${tag}')" id="btn-cat-tag:${tag}" class="text-xs bg-gray-100 hover:bg-teal-100 text-gray-700 font-medium px-3.5 py-2 rounded-full transition whitespace-nowrap">${tag}</button>`;
+        });
+      }
+
+      container.innerHTML = html;
+    }
+
+    // ==========================================
+    // 🔍【分類與關鍵字篩選區】這功能是負責：根據使用者選擇的標籤或輸入的關鍵字，過濾顯示對應的商品
+    // ==========================================
+    let currentSelectedFilter = 'All';
+    function filterCategory(filterKey) {
+      currentSelectedFilter = filterKey;
+      const searchVal = document.getElementById('search-input').value.toLowerCase().trim();
+
+      const buttons = document.querySelectorAll('#category-filters button');
+      buttons.forEach(btn => {
+        btn.className = "text-xs bg-gray-100 hover:bg-teal-100 text-gray-700 font-medium px-3.5 py-2 rounded-full transition whitespace-nowrap";
+      });
+
+      const activeBtn = document.getElementById(`btn-cat-${filterKey}`);
+      if (activeBtn) {
+        activeBtn.className = "text-xs bg-[#4E9E97] text-white font-bold px-4 py-2 rounded-full transition whitespace-nowrap shadow-sm";
+      }
+
+      renderProducts(filterKey, searchVal);
+    }
+
+// ==========================================
+// 🖼️【商品卡片繪製區】
+// 含圖片支援、規格收合與自動彈出購物車
+// ==========================================
+function renderProducts(filterKey, searchKeyword = '') {
+  const grid = document.getElementById('products-grid');
+  let filtered = groupedProducts.filter(p => p.product_status !== '下架');
+
+  // ==========================================
+  // 分類篩選
+  // ==========================================
+  if (filterKey.startsWith('tag:')) {
+    const tagName = filterKey.replace('tag:', '');
+
+    filtered = filtered.filter(p => {
+      // 常態推薦的標籤放在推廣類型、指定活動的放在情境標籤，兩欄都要看
+      const labels = (p.promotion_tags || '').split(/[,，]/)
+        .concat((p.promotion_type || '').split(/[,，]/))
+        .map(s => s.trim());
+      return labels.includes(tagName) || p.category_name === tagName;
+    });
+  }
+
+  // ==========================================
+  // 關鍵字搜尋
+  // ==========================================
+  if (searchKeyword) {
+    filtered = filtered.filter(p =>
+      p.product_name.toLowerCase().includes(searchKeyword) ||
+      p.product_description.toLowerCase().includes(searchKeyword) ||
+      p.category_name.toLowerCase().includes(searchKeyword)
+    );
+  }
+
+  // ==========================================
+  // 沒有符合商品
+  // ==========================================
+  if (filtered.length === 0) {
+    grid.innerHTML = `
+      <div class="col-span-full py-16 text-center text-gray-400 space-y-2">
+        <div class="text-4xl">🔍</div>
+        <p class="font-bold text-gray-600">找不到符合條件的商品</p>
+        <p class="text-xs">試試看切換分類或更換關鍵字吧！</p>
+      </div>
+    `;
+    return;
+  }
+
+  let html = '';
+
+  // ==========================================
+  // 開始建立商品卡片
+  // ==========================================
+  filtered.forEach(product => {
+
+    // ==========================================
+    // 折扣
+    // ==========================================
+    const discountApplyVal =
+      (product.discount_apply || '')
+        .toString()
+        .trim()
+        .toLowerCase();
+
+    const hasDiscount = [
+      '有',
+      '是',
+      'true',
+      'y',
+      'yes',
+      '全部',
+      '後續'
+    ].includes(discountApplyVal);
+
+    const discountTip =
+      hasDiscount
+        ? getDiscountDisplayString(product)
+        : '';
+
+    // ==========================================
+    // 商品圖片
+    // ==========================================
+    const images = parseProductImages(product);
+    const firstImg = images[0];
+    const locked = isLockedForMe(product);
+
+    // ==========================================
+    // 商品規格
+    // ==========================================
+    const optionList =
+      (
+        product.options &&
+        Array.isArray(product.options) &&
+        product.options.length > 0
+      )
+        ? product.options
+        : ['單一規格'];
+
+    // ==========================================
+    // 🔑 直接從原始 products 判斷實際規格數量
+    //
+    // 同一商品：
+    // product_id 相同
+    // 每一個規格一列
+    //
+    // 0 個有效規格 → 不顯示按鈕
+    // 1 個有效規格 → 不顯示按鈕
+    // 2 個以上 → 顯示按鈕
+    // ==========================================
+    const actualProductOptions = Array.from(
+      new Set(
+        products
+          .filter(p => p.product_id === product.product_id)
+          .map(p => (p.option_value || '').toString().trim())
+          .filter(value => value)
+      )
+    );
+
+    const hasMultipleSpecs =
+      actualProductOptions.length > 1;
+
+    // ==========================================
+    // 規格列
+    // ==========================================
+    const optionsHtml = `
+      <div class="spec-row flex flex-wrap items-center justify-between gap-2 py-1.5 px-2.5 bg-gray-50 rounded-xl border border-gray-100">
+
+        ${renderSpecSelector(
+          product,
+          optionList,
+          optionList[0],
+          'spec-select flex-1 bg-transparent border-none text-xs font-semibold text-gray-700 focus:outline-none cursor-pointer'
+        )}
+
+        <div class="flex items-center space-x-1.5 shrink-0">
+
+          <button
+            type="button"
+            onclick="adjustSpecQty(this, -1)"
+            class="w-6 h-6 rounded-lg bg-white border border-gray-200 hover:bg-gray-100 text-gray-700 font-bold text-xs flex items-center justify-center"
+          >
+            -
+          </button>
+
+          <input
+            type="number"
+            min="0"
+            value="0"
+            class="w-8 text-center text-xs font-bold text-gray-800 bg-transparent outline-none qty-input"
+            onchange="validateQtyInput(this)"
+          >
+
+          <button
+            type="button"
+            onclick="adjustSpecQty(this, 1)"
+            class="w-6 h-6 rounded-lg bg-white border border-gray-200 hover:bg-gray-100 text-gray-700 font-bold text-xs flex items-center justify-center"
+          >
+            +
+          </button>
+
+        </div>
+      </div>
+    `;
+
+    // ==========================================
+    // 「➕ 其他規格」按鈕
+    //
+    // 只有 2 個以上實際規格才產生
+    // ==========================================
+    let addSpecButtonHtml = '';
+
+    if (hasMultipleSpecs) {
+      addSpecButtonHtml = `
+        <button
+          type="button"
+          onclick="addSpecRowForCard('${product.product_id}')"
+          class="text-[11px] text-[#4E9E97] hover:underline font-bold flex items-center gap-0.5 bg-teal-50/80 px-2 py-0.5 rounded-lg border border-teal-100 transition"
+        >
+          ➕ 其他規格
+        </button>
+      `;
+    }
+
+    // ==========================================
+    // 商品卡片
+    // ==========================================
+    html += `
+      <div class="bg-white rounded-3xl p-5 shadow-sm border border-teal-100/60 hover:shadow-md transition flex flex-col justify-between space-y-4">
+
+        <div class="space-y-3">
+
+          <!-- 商品圖片 -->
+          ${locked ? `
+          <div class="w-full aspect-square bg-gradient-to-br from-teal-50 to-teal-50 rounded-2xl relative flex flex-col items-center justify-center text-center border border-teal-100 p-4 space-y-2 cursor-pointer select-none" onclick="openMemberModal()">
+            <div class="text-4xl">🔒</div>
+            <p class="font-extrabold text-teal-800 text-sm">會員限定商品</p>
+            <p class="text-[11px] text-teal-600 leading-relaxed">${memberLockHint()}</p>
+            <span class="bg-[#06C755] text-white text-xs font-bold px-4 py-2 rounded-xl shadow-sm">${memberLockButtonText()}</span>
+          </div>
+          ` : `
+          <div class="w-full aspect-square bg-gray-50 rounded-2xl overflow-hidden relative flex items-center justify-center border border-gray-100 group select-none">
+
+            <img
+              id="card-img-${product.product_id}"
+              src="${firstImg}"
+              loading="lazy" decoding="async"
+              alt="${product.product_name}"
+              class="w-full h-full object-cover cursor-pointer scale-[1.12] hover:scale-[1.17] transition duration-300"
+              onclick="openProductGalleryModal('${product.product_id}', cardImageIndices['${product.product_id}'] || 0, event)"
+            >
+
+            <span class="absolute top-2.5 left-2.5 bg-white/90 backdrop-blur-xs text-[#4E9E97] text-[10px] font-bold px-2 py-0.5 rounded-md shadow-xs pointer-events-none">
+              ${splitLabels(product.promotion_type)[0] || splitLabels(product.promotion_tags)[0] || '精選'}
+            </span>
+
+            ${
+              images.length > 1
+                ? `
+                  <!-- 多圖計數標籤 -->
+                  <span
+                    id="card-img-badge-${product.product_id}"
+                    class="absolute top-2.5 right-2.5 bg-black/60 backdrop-blur-xs text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-xs pointer-events-none"
+                  >
+                    🖼️ 1/${images.length}
+                  </span>
+
+                  <!-- 左右切換按鈕 -->
+                  <button
+                    type="button"
+                    onclick="changeCardImage('${product.product_id}', -1, event)"
+                    class="absolute left-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-white/80 hover:bg-white text-gray-800 flex items-center justify-center text-xs font-bold shadow-md transition"
+                  >
+                    ❮
+                  </button>
+
+                  <button
+                    type="button"
+                    onclick="changeCardImage('${product.product_id}', 1, event)"
+                    class="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-white/80 hover:bg-white text-gray-800 flex items-center justify-center text-xs font-bold shadow-md transition"
+                  >
+                    ❯
+                  </button>
+                `
+                : `
+                  <span class="absolute bottom-2 right-2 bg-black/40 text-white text-[9px] px-2 py-0.5 rounded-md backdrop-blur-xs pointer-events-none">
+                    🔍 點擊看大圖
+                  </span>
+                `
+            }
+
+          </div>
+          `}
+
+          <!-- 商品名稱與價格 -->
+          <div class="flex items-start justify-between gap-2">
+
+            <div>
+              <h3
+                class="font-extrabold text-base text-gray-800 leading-snug cursor-pointer hover:text-[#4E9E97] transition"
+                onclick="openProductGalleryModal('${product.product_id}', cardImageIndices['${product.product_id}'] || 0, event)"
+              >
+                ${product.product_name}
+              </h3>
+            </div>
+
+            <div class="text-right shrink-0">
+
+              <span class="text-xl font-black text-[#3F8A83]">
+                ${getPriceRangeText(product)}
+              </span>
+
+              <p class="text-[10px] text-gray-400">
+                團購價
+              </p>
+
+            </div>
+
+          </div>
+
+          <!-- 折扣提示 -->
+          ${
+            hasDiscount
+              ? `
+                <div class="bg-rose-50/80 border border-rose-100 rounded-xl p-2 flex items-center space-x-1.5 text-xs text-rose-700 font-bold">
+                  <span>🔥</span>
+                  <span>${discountTip}</span>
+                </div>
+              `
+              : ''
+          }
+
+          <!-- 商品說明 -->
+          <p
+            class="text-xs text-gray-500 line-clamp-2 leading-relaxed cursor-pointer hover:text-gray-700"
+            onclick="openProductGalleryModal('${product.product_id}', cardImageIndices['${product.product_id}'] || 0, event)"
+          >
+            ${product.product_description || '暫無商品說明'}
+          </p>
+
+          <!-- 規格區塊 -->
+          <div class="space-y-2 pt-2 border-t border-gray-100">
+
+            <div class="flex items-center justify-between">
+
+              <span class="text-[11px] text-gray-500 font-bold">
+                規格與數量
+              </span>
+
+              ${addSpecButtonHtml}
+
+            </div>
+
+            <div
+              class="space-y-1.5"
+              id="spec-rows-${product.product_id}"
+            >
+              ${optionsHtml}
+            </div>
+
+          </div>
+
+        </div>
+
+        <!-- 加入購物車（限會員商品要先開通會員） -->
+        ${locked ? `
+        <button
+          onclick="openMemberModal()"
+          class="w-full bg-teal-600 hover:bg-teal-700 text-white font-bold py-2.5 px-4 rounded-2xl shadow-md flex items-center justify-center space-x-2 transition text-xs mt-2"
+        >
+          <span>🔒 會員限定，開通後可購買</span>
+        </button>
+        ` : `
+        <button
+          onclick="addToCartBatch('${product.product_id}'); if(typeof toggleCartDrawer==='function') toggleCartDrawer(true);"
+          class="w-full bg-[#4E9E97] hover:bg-[#3F8A83] active:scale-98 text-white font-bold py-2.5 px-4 rounded-2xl shadow-md shadow-[#4E9E97]/20 flex items-center justify-center space-x-2 transition text-xs mt-2"
+        >
+          <span>🛒 加入購物車</span>
+        </button>
+        `}
+
+      </div>
+    `;
+  });
+
+  grid.innerHTML = html;
+}
+
+    // ==========================================
+    // 🖼️【商品多圖解析與相簿畫廊 Modal 核心區】
+    // ==========================================
+    const cardImageIndices = {};
+
+    function parseProductImages(product) {
+      if (!product) return ['https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=800&auto=format&fit=crop&q=80'];
+      
+      // 1. 優先回傳已根據 Media Center 規則 (relation_id + media_cover + media_sort) 排序整合的圖片陣列
+      if (Array.isArray(product.product_images) && product.product_images.length > 0) {
+        return product.product_images.filter(Boolean);
+      }
+
+      // 2. 若傳入的是圖片陣列
+      if (Array.isArray(product.product_image) && product.product_image.length > 0) {
+        return product.product_image.filter(Boolean);
+      }
+
+      // 3. 備援單一圖片網址
+      const single = (product.product_image || product.image || product.img || product.media_url || '').toString().trim();
+      if (single) {
+        return [single];
+      }
+
+      return ['https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=800&auto=format&fit=crop&q=80'];
+    }
+
+    function changeCardImage(productId, delta, event) {
+      if (event) event.stopPropagation();
+      const product = groupedProducts.find(p => p.product_id === productId);
+      if (!product) return;
+      const images = parseProductImages(product);
+      if (images.length <= 1) return;
+
+      let curr = cardImageIndices[productId] || 0;
+      curr = (curr + delta + images.length) % images.length;
+      cardImageIndices[productId] = curr;
+
+      const imgEl = document.getElementById(`card-img-${productId}`);
+      if (imgEl) imgEl.src = images[curr];
+
+      const badgeEl = document.getElementById(`card-img-badge-${productId}`);
+      if (badgeEl) badgeEl.innerHTML = `🖼️ ${curr + 1}/${images.length}`;
+    }
+
+    let currentGalleryProduct = null;
+    let currentGalleryImageIndex = 0;
+
+    function openProductGalleryModal(productId, initialIndex = 0, event) {
+      if (event) event.stopPropagation();
+      const product = groupedProducts.find(p => p.product_id === productId);
+      if (!product) return;
+      if (isLockedForMe(product)) { openMemberModal(); return; }
+
+      currentGalleryProduct = product;
+      currentGalleryImageIndex = initialIndex;
+
+      const modal = document.getElementById('product-gallery-modal');
+      if (!modal) return;
+
+      updateGalleryModalView();
+      modal.classList.remove('hidden');
+    }
+
+    function closeProductGalleryModal() {
+      const modal = document.getElementById('product-gallery-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function changeGalleryModalImage(delta) {
+      if (!currentGalleryProduct) return;
+      const images = parseProductImages(currentGalleryProduct);
+      if (images.length <= 1) return;
+
+      currentGalleryImageIndex = (currentGalleryImageIndex + delta + images.length) % images.length;
+      updateGalleryModalView();
+    }
+
+    function selectGalleryModalImage(index) {
+      if (!currentGalleryProduct) return;
+      currentGalleryImageIndex = index;
+      updateGalleryModalView();
+    }
+
+    function updateGalleryModalView() {
+      if (!currentGalleryProduct) return;
+      const p = currentGalleryProduct;
+      const images = parseProductImages(p);
+
+      if (currentGalleryImageIndex >= images.length) currentGalleryImageIndex = 0;
+
+      const titleEl = document.getElementById('gallery-modal-title');
+      if (titleEl) titleEl.textContent = p.product_name || '商品詳情';
+
+      const priceEl = document.getElementById('gallery-modal-price');
+      if (priceEl) priceEl.textContent = `$${getSpecPrice(p, (p.options || [])[0])}`;
+
+      const descEl = document.getElementById('gallery-modal-desc');
+      if (descEl) descEl.textContent = p.product_description || '暫無商品說明';
+
+      const mainImg = document.getElementById('gallery-modal-main-img');
+      if (mainImg) mainImg.src = images[currentGalleryImageIndex];
+
+      const counterEl = document.getElementById('gallery-modal-counter');
+      if (counterEl) {
+        if (images.length > 1) {
+          counterEl.textContent = `${currentGalleryImageIndex + 1} / ${images.length}`;
+          counterEl.classList.remove('hidden');
+        } else {
+          counterEl.classList.add('hidden');
+        }
+      }
+
+      const prevBtn = document.getElementById('gallery-modal-prev');
+      const nextBtn = document.getElementById('gallery-modal-next');
+      if (prevBtn) prevBtn.style.display = images.length > 1 ? 'flex' : 'none';
+      if (nextBtn) nextBtn.style.display = images.length > 1 ? 'flex' : 'none';
+
+      const thumbContainer = document.getElementById('gallery-modal-thumbnails');
+      if (thumbContainer) {
+        if (images.length > 1) {
+          thumbContainer.innerHTML = images.map((img, idx) => `
+            <button type="button" onclick="selectGalleryModalImage(${idx})" class="w-14 h-14 rounded-xl overflow-hidden border-2 transition shrink-0 ${idx === currentGalleryImageIndex ? 'border-[#4E9E97] scale-105 shadow-sm' : 'border-gray-200 opacity-60 hover:opacity-100'}">
+              <img src="${img}" loading="lazy" class="w-full h-full object-cover img-crop">
+            </button>
+          `).join('');
+          thumbContainer.classList.remove('hidden');
+        } else {
+          thumbContainer.classList.add('hidden');
+        }
+      }
+
+      const specContainer = document.getElementById('gallery-modal-specs');
+      if (specContainer) {
+        const options = (p.options && p.options.length > 0) ? p.options : ['單一規格'];
+        specContainer.innerHTML = `
+          <div class="space-y-1.5">
+            <label class="block text-xs font-bold text-gray-700">選擇規格與數量：</label>
+            <div class="flex flex-wrap items-center gap-2 bg-gray-50 p-2 rounded-xl border border-gray-200">
+              ${renderSpecSelector(
+                p,
+                options,
+                options[0],
+                'flex-1 bg-transparent text-xs font-bold text-gray-800 outline-none',
+                `id="gallery-modal-spec-select" onchange="document.getElementById('gallery-modal-price').textContent = '$' + getSpecPrice(currentGalleryProduct, this.value)"`
+              )}
+              <div class="flex items-center space-x-1 shrink-0">
+                <button type="button" onclick="const input = document.getElementById('gallery-modal-qty'); if(input) input.value = Math.max(1, (parseInt(input.value)||1)-1);" class="w-7 h-7 rounded-lg bg-white border border-gray-300 font-bold text-xs flex items-center justify-center">-</button>
+                <input type="number" id="gallery-modal-qty" value="1" min="1" class="w-9 text-center font-bold text-xs bg-transparent outline-none">
+                <button type="button" onclick="const input = document.getElementById('gallery-modal-qty'); if(input) input.value = (parseInt(input.value)||1)+1;" class="w-7 h-7 rounded-lg bg-white border border-gray-300 font-bold text-xs flex items-center justify-center">+</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function addFromGalleryModalToCart() {
+      if (!currentGalleryProduct) return;
+      const productId = currentGalleryProduct.product_id;
+      const specSelect = document.getElementById('gallery-modal-spec-select');
+      const qtyInput = document.getElementById('gallery-modal-qty');
+
+      const spec = specSelect ? specSelect.value : '單一規格';
+      const qty = qtyInput ? (parseInt(qtyInput.value) || 1) : 1;
+      if (!spec) {
+        alert('您選的規格組合沒有販售，請換一個組合喔！');
+        return;
+      }
+
+      if (typeof cart !== 'undefined' && Array.isArray(cart)) {
+        // 🌟 格式必須與商品卡片的「加入購物車」一致，購物車才算得出金額
+        const existing = cart.find(item => item.product.product_id === productId && item.variant === spec);
+        if (existing) {
+          existing.qty += qty;
+        } else {
+          cart.push({ product: getProductForSpec(currentGalleryProduct, spec), variant: spec, qty: qty });
+        }
+        if (typeof renderCartDrawer === 'function') renderCartDrawer();
+        if (typeof updateCartBadge === 'function') updateCartBadge();
+        if (typeof toggleCartDrawer === 'function') toggleCartDrawer(true);
+      } else {
+        if (typeof addToCartBatch === 'function') addToCartBatch(productId);
+        if (typeof toggleCartDrawer === 'function') toggleCartDrawer(true);
+      }
+
+      closeProductGalleryModal();
+    }
+
+// ==========================================
+// ➕【動態新增規格列函數（對應卡片）】
+// ==========================================
+function addSpecRowForCard(productId) {
+  const container = document.getElementById(`spec-rows-${productId}`);
+  if (!container) return;
+
+  const product = groupedProducts.find(
+    p => p.product_id === productId
+  );
+
+  const optionList =
+    (
+      product &&
+      Array.isArray(product.options) &&
+      product.options.length > 0
+    )
+      ? product.options
+          .map(option => (option || '').toString().trim())
+          .filter(option => option)
+      : ['單一規格'];
+
+  // ==========================================
+  // 商品只有單一規格
+  // → 不允許新增其他規格
+  // ==========================================
+  if (
+    optionList.length <= 1 &&
+    optionList[0] === '單一規格'
+  ) {
+    updateAddSpecButton(productId);
+    return;
+  }
+
+  // ==========================================
+  // 取得目前已經使用的規格
+  // ==========================================
+  const usedOptions = Array.from(
+    container.querySelectorAll('.spec-select')
+  )
+    .map(select => (select.value || '').toString().trim())
+    .filter(value => value);
+
+  // ==========================================
+  // 找出尚未使用的規格
+  // ==========================================
+  const availableOption = optionList.find(
+    option => !usedOptions.includes(option)
+  );
+
+  // ==========================================
+  // 已經沒有可以新增的規格
+  // ==========================================
+  if (!availableOption) {
+    updateAddSpecButton(productId);
+    return;
+  }
+
+  // ==========================================
+  // 建立新的規格列
+  // ==========================================
+  const newRow = document.createElement('div');
+
+  newRow.className =
+    'spec-row flex flex-wrap items-center justify-between gap-2 py-1.5 px-2.5 bg-gray-50 rounded-xl border border-gray-100';
+
+  newRow.innerHTML = `
+    ${renderSpecSelector(
+      product,
+      optionList,
+      availableOption,
+      'spec-select flex-1 bg-transparent border-none text-xs font-semibold text-gray-700 focus:outline-none'
+    )}
+
+    <div class="flex items-center space-x-1.5 shrink-0">
+
+      <button
+        type="button"
+        onclick="adjustSpecQty(this, -1)"
+        class="w-6 h-6 rounded-lg bg-white border border-gray-200 hover:bg-gray-100 text-gray-700 font-bold text-xs flex items-center justify-center"
+      >
+        -
+      </button>
+
+      <input
+        type="number"
+        min="0"
+        value="0"
+        class="w-8 text-center text-xs font-bold text-gray-800 bg-transparent outline-none qty-input"
+        onchange="validateQtyInput(this)"
+      >
+
+      <button
+        type="button"
+        onclick="adjustSpecQty(this, 1)"
+        class="w-6 h-6 rounded-lg bg-white border border-gray-200 hover:bg-gray-100 text-gray-700 font-bold text-xs flex items-center justify-center"
+      >
+        +
+      </button>
+
+    </div>
+  `;
+
+  // ==========================================
+  // 加入新的規格列
+  // ==========================================
+  container.appendChild(newRow);
+
+  // ==========================================
+  // 新增完成後立即重新判斷按鈕
+  // ==========================================
+  updateAddSpecButton(productId);
+}
+
+
+// ==========================================
+// 更新「➕ 其他規格」按鈕
+// ==========================================
+function updateAddSpecButton(productId) {
+  const container = document.getElementById(`spec-rows-${productId}`);
+  if (!container) return;
+
+  const button = document.querySelector(
+    `[onclick="addSpecRowForCard('${productId}')"]`
+  );
+
+  if (!button) return;
+
+  // ==========================================
+  // 取得原始 products 中
+  // 同一 product_id 的所有有效規格
+  // ==========================================
+  const allOptions = Array.from(
+    new Set(
+      products
+        .filter(p => p.product_id === productId)
+        .map(p => (p.option_value || '').toString().trim())
+        .filter(value => value)
+    )
+  );
+
+  // ==========================================
+  // 沒有規格 / 只有一個規格
+  // → 隱藏按鈕
+  // ==========================================
+  if (allOptions.length <= 1) {
+    button.style.display = 'none';
+    return;
+  }
+
+  // ==========================================
+  // 取得目前畫面上已經使用的規格
+  // ==========================================
+  const usedOptions = Array.from(
+    container.querySelectorAll('.spec-select')
+  )
+    .map(select => (select.value || '').toString().trim())
+    .filter(value => value);
+
+  // ==========================================
+  // 是否還有尚未使用的規格
+  // ==========================================
+  const hasAvailableOption = allOptions.some(
+    option => !usedOptions.includes(option)
+  );
+
+  // ==========================================
+  // 還有規格 → 顯示
+  // 沒有規格 → 隱藏
+  // ==========================================
+  if (hasAvailableOption) {
+    button.style.display = 'flex';
+  } else {
+    button.style.display = 'none';
+  }
+}
+
+
+
+    // ==========================================
+    // ➕【規格數量調整與驗證區】
+    // ==========================================
+    function adjustSpecQty(btn, change) {
+      const input = btn.parentElement.querySelector('.qty-input');
+      if (!input) return;
+      let val = parseInt(input.value, 10) || 0;
+      val = Math.max(0, val + change);
+      input.value = val;
+    }
+
+    function validateQtyInput(input) {
+      let val = parseInt(input.value, 10);
+      if (isNaN(val) || val < 0) input.value = 0;
+    }
+
+// ==========================================
+// 規格選擇變更
+// ==========================================
+function handleSpecChangeForCard(productId, select) {
+  updateAddSpecButton(productId);
+}
+
+
+// ==========================================
+// 移除規格列
+// ==========================================
+function removeSpecRowForCard(productId, btn) {
+  const row = btn.closest('.spec-row');
+
+  if (row) {
+    row.remove();
+  }
+
+  updateAddSpecButton(productId);
+}
+
+
+// ==========================================
+// 更新「➕ 其他規格」按鈕
+// ==========================================
+function updateAddSpecButton(productId) {
+  const container = document.getElementById(`spec-rows-${productId}`);
+  if (!container) return;
+
+  const product = groupedProducts.find(p => p.product_id === productId);
+
+  // 取得商品規格
+  const optionList =
+    (product && Array.isArray(product.options) && product.options.length > 0)
+      ? product.options
+          .map(option => (option || '').toString().trim())
+          .filter(option => option)
+      : ['單一規格'];
+
+  const button = document.querySelector(
+    `[onclick="addSpecRowForCard('${productId}')"]`
+  );
+
+  if (!button) return;
+
+  // ==========================================
+  // 商品只有「單一規格」
+  // → 隱藏「➕ 其他規格」
+  // ==========================================
+  if (
+    optionList.length === 1 &&
+    optionList[0] === '單一規格'
+  ) {
+    button.style.display = 'none';
+    return;
+  }
+
+  // ==========================================
+  // 取得目前畫面上已使用的規格
+  // ==========================================
+  const usedOptions = Array.from(
+    container.querySelectorAll('.spec-select')
+  )
+    .map(select => (select.value || '').toString().trim())
+    .filter(value => value);
+
+  // ==========================================
+  // 是否還有尚未使用的規格
+  // ==========================================
+  const hasAvailableOption = optionList.some(
+    option => !usedOptions.includes(option)
+  );
+
+  // ==========================================
+  // 有可用規格 → 顯示
+  // 全部規格都已使用 → 隱藏
+  // ==========================================
+  button.style.display = hasAvailableOption ? 'flex' : 'none';
+}
+
+   // ==========================================
+    // 🏷️【折扣說明字串計算】
+    // ==========================================
+    function getDiscountDisplayString(product) {
+      if (!product) return '';
+      
+      // 🌟 先判斷商品是否有開啟折扣設定
+      if (typeof isDiscountActive === 'function' && !isDiscountActive(product.discount_apply)) {
+        return '';
+      }
+
+      const rawContent = String(product.discount_content || product.content || '').trim();
+      const cleanContent = rawContent.replace(/[\$\s]/g, '');
+      
+      // 🌟 若折扣內容為空或為 0，代表根本沒有設定有效優惠，直接不顯示！
+      if (!cleanContent || cleanContent === '0') {
+        return '';
+      }
+
+      const dType = (product.discount_type || '').toString().trim(); 
+      const rawTarget = (
+        product.discount_target ?? 
+        product.target_type ?? 
+        product.discount_apply ?? 
+        product.apply ?? 
+        '後續'
+      ).toString().trim();
+      let targetType = '後續';
+      if (rawTarget.includes('全部') || rawTarget === 'all') {
+        targetType = '全部';
+      }
+      const minQty = getProductMinQty(product);    
+      
+      let desc = '';
+      const fixedPrice = dType.includes('指定金額') && !cleanContent.startsWith('-') && !cleanContent.startsWith('*');
+      if (targetType === '全部') {
+        // 指定金額卻填了 -520、*0.9：購物車是當成「每件折 520」計算，說明文字要一致（2026-12-16）
+        if (fixedPrice || (!isNaN(Number(cleanContent)) && Number(cleanContent) > 0 && !cleanContent.startsWith('-') && !cleanContent.startsWith('*'))) {
+          desc = `滿 ${minQty} 件，每件只要 $${cleanContent} 元`;
+        } else {
+          if (cleanContent.startsWith('*')) {
+            const multiplier = Number(cleanContent.replace('*', ''));
+            const 折數 = multiplier <= 1 ? Math.round(multiplier * 10) : multiplier;
+            desc = `滿 ${minQty} 件，全部打 ${折數} 折`;
+          } else if (cleanContent.startsWith('-')) {
+            const amount = Math.abs(Number(cleanContent.replace('-', '')));
+            desc = `滿 ${minQty} 件，全部現省 $${amount}`;
+          } else if (cleanContent.endsWith('折')) {
+            desc = `滿 ${minQty} 件，全部打 ${cleanContent}`;
+          } else if (cleanContent.endsWith('%')) {
+            desc = `滿 ${minQty} 件，全部享 ${cleanContent} 優惠`;
+          } else {
+            desc = `滿 ${minQty} 件享優惠`;
+          }
+        }
+      } else {
+        if (fixedPrice) {
+          desc = `滿 ${minQty} 件，第 ${minQty} 件起只要 $${cleanContent} 元`;
+        } else {
+          if (cleanContent.startsWith('*')) {
+            const multiplier = Number(cleanContent.replace('*', ''));
+            const 折數 = multiplier <= 1 ? Math.round(multiplier * 10) : multiplier;
+            desc = `滿 ${minQty} 件，第 ${minQty} 件起打 ${折數} 折`;
+          } else if (cleanContent.startsWith('-')) {
+            const amount = Math.abs(Number(cleanContent.replace('-', '')));
+            desc = `滿 ${minQty} 件，第 ${minQty} 件起每件現省 $${amount}`;
+          } else if (cleanContent.endsWith('折')) {
+            desc = `滿 ${minQty} 件，第 ${minQty} 件起打 ${cleanContent}`;
+          } else if (cleanContent.endsWith('%')) {
+            desc = `滿 ${minQty} 件，第 ${minQty} 件起享 ${cleanContent} 優惠`;
+          } else {
+            desc = `滿 ${minQty} 件，第 ${minQty} 件起享 $${cleanContent} 折扣`;
+          }
+        }
+      }
+      return desc;
+    }
+
+    // ==========================================
+    // 🛒【批次加入購物車】最終穩健版
+    // ==========================================
+    function addToCartBatch(productId) {
+      console.log("【除錯】點擊加入商品 ID:", productId);
+      
+      const product = groupedProducts.find(p => p.product_id === productId);
+      if (!product) {
+        console.error("找不到對應的商品");
+        return;
+      }
+      if (isLockedForMe(product)) { openMemberModal(); return; }
+
+      const container = document.getElementById(`spec-rows-${productId}`);
+      if (!container) {
+        console.error("找不到規格容器");
+        return;
+      }
+
+      const rows = container.querySelectorAll('.spec-row');
+      let addedAny = false;
+
+      // 🎨 多規格：選到沒有販售的組合就先提醒，不加入
+      const badRow = Array.from(rows).find(row => {
+        const sel = row.querySelector('.spec-select');
+        const q = row.querySelector('.qty-input');
+        return sel && !sel.value && q && (parseInt(q.value, 10) || 0) > 0;
+      });
+      if (badRow) {
+        alert('您選的規格組合沒有販售，請換一個組合喔！');
+        return;
+      }
+
+      rows.forEach(row => {
+        const select = row.querySelector('.spec-select');
+        const defaultSpec = (product.options && product.options.length > 0) ? product.options[0] : "單一規格";
+        const variant = select ? select.value : defaultSpec;
+        const qtyInput = row.querySelector('.qty-input');
+        const qty = qtyInput ? (parseInt(qtyInput.value, 10) || 0) : 0;
+
+        if (qty > 0) {
+          const existingItem = cart.find(c => c.product.product_id === productId && c.variant === variant);
+          
+          if (existingItem) {
+            existingItem.qty += qty;
+          } else {
+            cart.push({ product: getProductForSpec(product, variant), variant, qty });
+          }
+
+          addedAny = true;
+          if (qtyInput) qtyInput.value = 0;
+        }
+      });
+
+      if (!addedAny) {
+        alert('請先選擇欲購買的商品規格數量！');
+        return;
+      }
+
+      if (typeof saveCartToLocalStorage === 'function') {
+        saveCartToLocalStorage();
+      } else {
+        localStorage.setItem('cart', JSON.stringify(cart));
+      }
+
+      if (typeof updateCartUI === 'function') {
+        updateCartUI();
+      } else if (typeof updateCartUi === 'function') {
+        updateCartUi();
+      }
+      
+      if (typeof toggleCartDrawer === 'function') {
+        toggleCartDrawer(true);
+      }
+    }
+
+    function toggleCartDrawer(show) {
+      const overlay = document.getElementById('cart-drawer-overlay');
+      const drawer = document.getElementById('cart-drawer');
+      const drawerBody = document.getElementById('cart-drawer-body');
+
+      if (overlay) overlay.classList.add('hidden');
+      if (drawer) drawer.classList.add('translate-x-full');
+
+      if (show) {
+        if (typeof updateCartUI === 'function') {
+          updateCartUI();
+        } else if (typeof updateCartUi === 'function') {
+          updateCartUi();
+        }
+        if (drawerBody) drawerBody.scrollTop = 0;
+        if (overlay) overlay.classList.remove('hidden');
+        if (drawer) drawer.classList.remove('translate-x-full');
+        maybeShowLoginPrompt();
+      }
+    }
+
+    // 💚 沒登入的客人打開購物車結帳時：跳出提醒用 LINE 登入（Patty 2026-12-16）
+    //    兩個按鈕「LINE 登入」「先不用，直接結帳」；選了先不用，這次瀏覽不再跳
+    function maybeShowLoginPrompt() {
+      if (memberToken || !memberInfo.login_url || !cart || cart.length === 0) return;
+      try { if (sessionStorage.getItem('loginPromptSkip') === '1') return; } catch (e) {}
+      const box = document.getElementById('login-prompt');
+      if (!box) return;
+      document.getElementById('login-prompt-btn').href = memberInfo.login_url;
+      box.classList.remove('hidden');
+      box.classList.add('flex');
+    }
+    function closeLoginPrompt() {
+      try { sessionStorage.setItem('loginPromptSkip', '1'); } catch (e) {}
+      const box = document.getElementById('login-prompt');
+      if (box) { box.classList.add('hidden'); box.classList.remove('flex'); }
+    }
+
+    function isDiscountActive(applyVal) {
+      const val = (applyVal || "").toString().trim().toLowerCase();
+      return ["有", "是", "true", "y", "yes", "全部", "後續"].includes(val) || val.length > 0;
+    }
+
+    // ==========================================
+    // 💡【門檻萃取器】精準抓取「滿N件」數字
+    // ==========================================
+    function getProductMinQty(product) {
+      if (!product) return 2;
+
+      let val = product.discount_condition;
+      if (val !== undefined && val !== null && val !== '') {
+        let strVal = String(val).trim();
+        let match = strVal.match(/\d+/);
+        if (match) {
+          let num = parseInt(match[0], 10);
+          if (!isNaN(num) && num > 0) {
+            return num;
+          }
+        }
+      }
+
+      let backup = Number(product.discount_min_qty ?? product.min_qty ?? product.qty ?? product.condition_qty ?? 0);
+      if (backup > 0) return backup;
+
+      return 2;
+    }
+
+    // ==========================================
+    // 📊【精準計算單件折扣價】支援指定金額與多種公式格式
+    // ==========================================
+    function calculateDiscountedPrice(product, totalQty) {
+      const origPrice = Number(product.product_price || product.price || 0);
+      const minQty = getProductMinQty(product);
+
+      if (totalQty < minQty) {
+        return origPrice;
+      }
+
+      const dType = String(product.discount_type || '').trim();
+      const content = String(product.discount_content || product.content || '').trim();
+
+      if (!content) return origPrice;
+
+      // 指定金額
+      if (dType.includes('指定金額')) {
+        const fixedPrice = parseFloat(content.replace(/[\$\s]/g, ''));
+        if (!isNaN(fixedPrice) && fixedPrice >= 0) {
+          return fixedPrice;
+        }
+      }
+
+      // 公式解析
+      const clean = content.replace(/[\$\s]/g, '');
+
+      if (clean.startsWith('-')) {
+        const diff = parseFloat(clean.substring(1)) || 0;
+        return Math.max(0, origPrice - diff);
+      } else if (clean.startsWith('*')) {
+        let rate = parseFloat(clean.substring(1)) || 1;
+        if (rate > 1 && rate <= 10) rate = rate / 10;
+        return Math.round(origPrice * rate);
+      } else if (clean.endsWith('折')) {
+        const discountNum = parseFloat(clean.replace('折', '')) || 10;
+        const rate = discountNum > 10 ? discountNum / 100 : discountNum / 10;
+        return Math.round(origPrice * rate);
+      } else if (clean.endsWith('%')) {
+        const pct = parseFloat(clean.replace('%', '')) || 100;
+        return Math.round(origPrice * (pct / 100));
+      } else {
+        const numVal = parseFloat(clean);
+        if (!isNaN(numVal) && numVal > 0) {
+          if (numVal < 1) {
+            return Math.round(origPrice * numVal);
+          } else if (numVal <= 10) {
+            return Math.round(origPrice * (numVal / 10)); // 例如 8 代表 8折 (0.8)
+          } else if (numVal < 100) {
+            return Math.round(origPrice * (numVal / 100)); // 例如 85 代表 85折 (0.85)
+          } else {
+            return Math.max(0, origPrice - numVal);
+          }
+        }
+      }
+
+      return origPrice;
+    }
+
+    // ==========================================
+    // 💡【嚴格分流小計計算】完美區分「全部」與「後續」
+    // ==========================================
+    function calculateItemSubtotal(item) {
+      const product = item.product;
+      const qty = item.qty; 
+      const totalQty = getGroupTotalQty(product.product_id); 
+      const origPrice = Number(product.product_price || product.price || 0);
+
+      const rawTarget = String(
+        product.discount_target ?? 
+        product.target_type ?? 
+        product.discount_apply ?? 
+        product.apply ?? 
+        '後續'
+      ).trim();
+
+      let targetType = '後續';
+      if (rawTarget.includes('全部') || rawTarget === 'all') {
+        targetType = '全部';
+      }
+
+      const minQty = getProductMinQty(product);
+
+      // 1. 若未達門檻，全部算原價
+      if (totalQty < minQty) {
+        return qty * origPrice;
+      }
+
+      const discountedPrice = calculateDiscountedPrice(product, totalQty);
+
+      // 2. 「全部」套用
+      if (targetType === '全部') {
+        return qty * discountedPrice;
+      } else {
+        // 「後續」套用：計算這筆規格在該商品群組中的前置數量
+        let precedingQty = 0;
+        for (let c of cart) {
+          if (c.product.product_id === product.product_id) {
+            if (c === item) break;
+            precedingQty += c.qty;
+          }
+        }
+
+        let normalQty = 0;
+        let discountedQty = 0;
+
+        for (let i = 1; i <= qty; i++) {
+          let absPos = precedingQty + i;
+          if (absPos < minQty) {
+            normalQty++;
+          } else {
+            discountedQty++;
+          }
+        }
+
+        return (normalQty * origPrice) + (discountedQty * discountedPrice);
+      }
+    }
+
+    // ==========================================
+    // 🔄【購物車 UI 統一更新函數】
+    // ==========================================
+    function updateCartUI() {
+      saveCart();
+      const badge = document.getElementById('cart-badge');
+      const emptyDiv = document.getElementById('cart-empty');
+      const itemsWrapper = document.getElementById('cart-items-wrapper');
+      const itemsDiv = document.getElementById('cart-items');
+      const summaryDiv = document.getElementById('cart-summary');
+      const checkoutForm = document.getElementById('checkout-form-container');
+      const countText = document.getElementById('cart-items-count-text');
+
+      const totalItemsCount = cart.reduce((sum, i) => sum + i.qty, 0);
+      if (badge) badge.innerText = totalItemsCount;
+      const floatingBadge = document.getElementById('floating-cart-badge');
+      if (floatingBadge) floatingBadge.innerText = totalItemsCount;
+      if (countText) countText.innerText = '共 ' + totalItemsCount + ' 件商品';
+
+      if (cart.length === 0 || totalItemsCount === 0) {
+        if (emptyDiv) emptyDiv.classList.remove('hidden');
+        if (itemsWrapper) itemsWrapper.classList.add('hidden');
+        if (summaryDiv) summaryDiv.classList.add('hidden');
+        if (checkoutForm) checkoutForm.classList.add('hidden');
+        return;
+      }
+
+      if (emptyDiv) emptyDiv.classList.add('hidden');
+      if (itemsWrapper) itemsWrapper.classList.remove('hidden');
+      if (summaryDiv) summaryDiv.classList.remove('hidden');
+      if (checkoutForm) checkoutForm.classList.remove('hidden');
+
+      let originalSubtotal = 0;
+      let discountedSubtotal = 0;
+      let itemsHtml = '';
+
+      cart.forEach((item, idx) => {
+        const product = item.product;
+        const origPrice = Number(product.product_price || product.price || 0);
+        const itemOrigSubtotal = origPrice * item.qty;
+        const itemDiscountedSubtotal = calculateItemSubtotal(item);
+
+        originalSubtotal += itemOrigSubtotal;
+        discountedSubtotal += itemDiscountedSubtotal;
+
+        const hasActiveDiscount = isDiscountActive(product.discount_apply);
+        const discountStr = hasActiveDiscount ? getDiscountDisplayString(product) : '';
+        let discountDescHtml = '';
+        const groupTotal = getGroupTotalQty(product.product_id);
+        const minQty = getProductMinQty(product);
+
+        if (hasActiveDiscount && discountStr && groupTotal >= minQty) {
+         discountDescHtml = '<p class="text-[10px] text-[#3F8A83] font-semibold mt-0.5">🔥 ' + discountStr + '</p>';
+        }
+
+        let priceDisplayHtml = '';
+        if (itemDiscountedSubtotal < itemOrigSubtotal) {
+          priceDisplayHtml = '<span class="text-xs font-extrabold text-[#3F8A83]">小計 $' + itemDiscountedSubtotal + '</span>' +
+            '<span class="text-[10px] text-gray-400 line-through ml-1.5">$' + itemOrigSubtotal + '</span>';
+        } else {
+          priceDisplayHtml = '<span class="text-xs font-extrabold text-gray-800">$' + origPrice + ' x ' + item.qty + ' = $' + itemOrigSubtotal + '</span>';
+        }
+
+        itemsHtml += '<div class="flex items-center justify-between bg-gray-50 border border-gray-200 p-3.5 rounded-2xl gap-2 shadow-sm">' +
+          '<div class="flex-1 min-w-0">' +
+            '<h4 class="text-xs font-bold text-gray-800 truncate">' + (product.product_name || '') + '</h4>' +
+            '<p class="text-[11px] text-[#4E9E97] font-semibold truncate mt-0.5">規格: ' + (item.variant || '') + '</p>' +
+            discountDescHtml +
+            '<div class="flex items-center space-x-1.5 mt-1">' +
+              priceDisplayHtml +
+            '</div>' +
+          '</div>' +
+          '<div class="flex items-center space-x-2 shrink-0">' +
+            '<div class="flex items-center border border-gray-300 rounded-xl bg-white">' +
+              '<button onclick="changeCartQty(' + idx + ', -1)" class="w-6 h-6 rounded-l-xl bg-white hover:bg-gray-100 text-gray-700 font-bold text-xs flex items-center justify-center">-</button>' +
+              '<span class="text-xs font-bold text-gray-800 font-mono w-5 text-center">' + item.qty + '</span>' +
+              '<button onclick="changeCartQty(' + idx + ', 1)" class="w-6 h-6 rounded-r-xl bg-white hover:bg-gray-100 text-gray-700 font-bold text-xs flex items-center justify-center">+</button>' +
+            '</div>' +
+            '<button onclick="changeCartQty(' + idx + ', -' + item.qty + ')" class="text-gray-400 hover:text-red-500 font-bold text-xs p-1 transition" title="刪除品項">🗑️</button>' +
+          '</div>' +
+        '</div>';
+      });
+
+      if (itemsDiv) itemsDiv.innerHTML = itemsHtml;
+
+      const totalSavings = originalSubtotal - discountedSubtotal;
+      const subtotalValElem = document.getElementById('subtotal-val');
+      if (subtotalValElem) subtotalValElem.innerText = '$' + originalSubtotal;
+
+      const savingsRow = document.getElementById('discount-savings-row');
+      const savingsValElem = document.getElementById('savings-val');
+
+      if (savingsRow) {
+        if (totalSavings > 0) {
+          savingsRow.classList.remove('hidden');
+          if (savingsValElem) savingsValElem.innerText = '-$' + totalSavings;
+        } else {
+          savingsRow.classList.add('hidden');
+        }
+      }
+
+      console.log(`【除錯總結】原始總價: ${originalSubtotal}, 優惠後總價: ${discountedSubtotal}, 總省金額: ${totalSavings}`);
+
+      if (typeof applyPromoCode === 'function') {
+        applyPromoCode();
+      }
+    }
+
+    function updateCartUi() {
+      updateCartUI();
+    }
+
+    // ==========================================
+    // ➕/➖【改變購物車內單品數量】
+    // ==========================================
+    function changeCartQty(index, change) {
+      if (!cart[index]) return;
+      cart[index].qty += change;
+      if (cart[index].qty <= 0) {
+        cart.splice(index, 1);
+      }
+      updateCartUi();
+    }
+
+    // ==========================================
+    // 🎟️【優惠碼】輸入後停 0.6 秒才向伺服器確認，避免每打一個字就查一次
+    // ==========================================
+    function currentPromoInput() {
+      const el = document.getElementById('promo-input');
+      return el ? el.value.trim().toUpperCase().replace(/\s+/g, '') : '';
+    }
+
+    function onPromoInput() {
+      const code = currentPromoInput();
+      clearTimeout(promoTimer);
+      if (!code) {
+        promoState = { code: '', status: '', rule: null, message: '' };
+        applyPromoCode();
+        return;
+      }
+      promoState = { code: code, status: 'checking', rule: null, message: '' };
+      applyPromoCode();
+      promoTimer = setTimeout(() => checkPromoWithServer(code), 600);
+    }
+
+    function checkPromoWithServer(code) {
+      if (typeof google === 'undefined' || !google.script) {
+        promoState = { code: code, status: 'bad', rule: null, message: '預覽模式無法確認優惠碼' };
+        applyPromoCode();
+        return;
+      }
+      google.script.run
+        .withSuccessHandler(res => {
+          if (currentPromoInput() !== code) return; // 客人已經改了別的碼
+          promoState = res && res.ok
+            ? { code: code, status: 'ok', rule: res.rule, message: '' }
+            : { code: code, status: 'bad', rule: null, message: (res && res.message) || '查無此優惠碼' };
+          applyPromoCode();
+        })
+        .withFailureHandler(() => {
+          if (currentPromoInput() !== code) return;
+          promoState = { code: code, status: 'bad', rule: null, message: '暫時無法確認優惠碼，請稍後再試' };
+          applyPromoCode();
+        })
+        .checkPromoCode(code);
+    }
+
+    // 可以套用的規則（碼正確、而且有達到最低消費）；伺服器 PromoCode.js 的 calcPromoDiscount_ 算法要一致
+    // 🎟️ 限定商品的優惠碼（Patty 2026-12-16）：折扣和最低消費只算那些商品；購物車沒有就「此優惠碼無法使用」
+    function promoEligibleSubtotal(rule, subtotal) {
+      const ids = (rule && Array.isArray(rule.product_ids)) ? rule.product_ids : [];
+      if (ids.length === 0) return subtotal;
+      let sum = 0;
+      cart.forEach(item => { if (item.product && ids.includes(String(item.product.product_id))) sum += calculateItemSubtotal(item); });
+      return Math.min(sum, subtotal);
+    }
+    function promoNotForCart(rule, subtotal) {
+      return !!(rule && Array.isArray(rule.product_ids) && rule.product_ids.length > 0 && promoEligibleSubtotal(rule, subtotal) <= 0);
+    }
+
+    function getAppliedPromoRule(subtotal) {
+      const code = currentPromoInput();
+      if (!code || promoState.code !== code || promoState.status !== 'ok' || !promoState.rule) return null;
+      if (promoNotForCart(promoState.rule, subtotal)) return null;
+      if (promoEligibleSubtotal(promoState.rule, subtotal) < Number(promoState.rule.min_spend || 0)) return null;
+      return promoState.rule;
+    }
+
+    function calcPromoDiscount(rule, subtotal) {
+      subtotal = Math.max(0, Math.round(Number(promoEligibleSubtotal(rule, subtotal)) || 0));
+      if (rule.type === 'percent') return subtotal - Math.round(subtotal * Number(rule.value));
+      return Math.min(subtotal, Math.round(Number(rule.value) || 0));
+    }
+
+    function showPromoMessage(code, subtotal) {
+      const box = document.getElementById('promo-msg');
+      if (!box) return;
+      let text = '', color = 'text-gray-500';
+      if (code && promoState.code === code) {
+        if (promoState.status === 'checking') text = '⏳ 確認優惠碼中...';
+        else if (promoState.status === 'bad') { text = '⚠️ ' + promoState.message; color = 'text-rose-600'; }
+        else if (promoState.status === 'ok' && promoState.rule) {
+          const min = Number(promoState.rule.min_spend || 0);
+          const base = promoEligibleSubtotal(promoState.rule, subtotal);
+          const limited = Array.isArray(promoState.rule.product_ids) && promoState.rule.product_ids.length > 0;
+          if (promoNotForCart(promoState.rule, subtotal)) { text = '⚠️ 此優惠碼無法使用'; color = 'text-rose-600'; }
+          else if (base < min) { text = '⚠️ ' + (limited ? '指定商品' : '') + '滿 $' + min + ' 才能使用，還差 $' + (min - base); color = 'text-amber-600'; }
+          else { text = '✅ 已套用「' + (promoState.rule.name || code) + '」'; color = 'text-emerald-600'; }
+        }
+      }
+      box.textContent = text;
+      box.className = 'text-[11px] text-right font-bold ' + color + (text ? '' : ' hidden');
+    }
+
+   // ==========================================
+    // 🚚【免運規則】Patty 2026-12-16（和伺服器 main.js 的 calcOrderShipping_ 一樣）
+    //   商品運費規則：一般／免運（不收運費、不算滿額）／滿N件免運（同商品買到 N 件）／滿額免運（加起來滿後台設定的金額就免運）
+    //   購物車裡還有要收運費的商品，就照配送方式收一次；全部免運才是 0
+    // ==========================================
+    function normShipRule(v) {
+      const s = String(v || '');
+      const q = s.match(/滿\s*(\d+)\s*件/);
+      if (q && Number(q[1]) > 0) return '滿' + Number(q[1]) + '件免運';
+      return s.includes('滿額') ? '滿額免運' : (s.includes('免運') ? '免運' : '一般');
+    }
+    function shipKind(method) {
+      const m = String(method || '');
+      if (m.includes('店到店') || m.includes('超商')) return 'cvs';
+      if (m.includes('宅配') || m.includes('郵寄')) return 'home';
+      return 'pickup';
+    }
+    function productShipKinds(p) {
+      const s = String((p && p.shipping_methods) || '');
+      const k = [];
+      if (/超商|超取|店到店|7-11|全家/.test(s)) k.push('cvs');
+      if (/宅配|郵寄/.test(s)) k.push('home');
+      return k.length ? k : ['cvs', 'home'];
+    }
+    function calcCartShipping() {
+      const sel = document.getElementById('cust-shipping-method');
+      const opt = sel ? sel.options[sel.selectedIndex] : null;
+      const base = opt ? Number(opt.getAttribute('data-fee') || 0) : 60;
+      let hasNormal = false, hasFull = false, fullSum = 0;
+      const qtyById = {};
+      cart.forEach(item => { const id = item.product && item.product.product_id; qtyById[id] = (qtyById[id] || 0) + (Number(item.qty) || 1); });
+      cart.forEach(item => {
+        const rule = (item.product && item.product.shipping_rule) || '一般';
+        const q = rule.match(/^滿(\d+)件免運$/);
+        if (q) { if (qtyById[item.product.product_id] < Number(q[1])) hasNormal = true; return; } // 同一個商品買到 N 件就免運
+        if (rule === '一般') hasNormal = true;
+        if (rule === '滿額免運') { hasFull = true; fullSum += calculateItemSubtotal(item); }
+      });
+      const min = Number(shippingSettings.free_min) || 0;
+      const fullOk = min > 0 && fullSum >= min;
+      const mustPay = cart.length === 0 || hasNormal || (hasFull && !fullOk);
+      return { fee: base > 0 && mustPay ? base : 0, base, free: base > 0 && !mustPay, hasNormal, hasFull, fullSum, min, fullOk };
+    }
+    // 購物車裡有商品不支援超取（或宅配）：那個配送方式就不能選
+    function updateShippingOptions() {
+      const sel = document.getElementById('cust-shipping-method');
+      if (!sel) return;
+      const allowCvs = cart.every(i => productShipKinds(i.product).includes('cvs'));
+      const allowHome = cart.every(i => productShipKinds(i.product).includes('home'));
+      Array.from(sel.options).forEach(o => {
+        const k = shipKind(o.value);
+        const ok = k === 'cvs' ? allowCvs : k === 'home' ? allowHome : true;
+        o.disabled = !ok;
+        o.hidden = !ok;
+      });
+      const cur = sel.options[sel.selectedIndex];
+      if (cur && cur.disabled) {
+        const first = Array.from(sel.options).find(o => !o.disabled);
+        if (first) { sel.value = first.value; toggleAddressPlaceholder(); }
+      }
+    }
+    function showFreeShippingHint(s) {
+      const el = document.getElementById('free-ship-hint');
+      if (!el) return;
+      const sel = document.getElementById('cust-shipping-method');
+      const noCvs = sel && Array.from(sel.options).some(o => o.disabled && shipKind(o.value) === 'cvs');
+      let text = '';
+      if (s.free) text = '🎉 這筆訂單免運！';
+      else if (s.hasFull && !s.fullOk && s.min > 0 && !s.hasNormal && s.base > 0) text = '滿額免運商品再買 $' + (s.min - s.fullSum) + ' 就免運';
+      else if (s.hasFull && !s.fullOk && s.min > 0) text = '滿額免運商品滿 $' + s.min + ' 免運（目前 $' + s.fullSum + '）';
+      if (noCvs) text = (text ? text + '　' : '') + '📦 購物車有商品只能宅配';
+      el.textContent = text;
+      el.classList.toggle('hidden', !text);
+    }
+
+    // ==========================================
+    // 🎟️【套用優惠折扣碼與計算物流運費】
+    // ==========================================
+    function applyPromoCode() {
+      const codeInput = document.getElementById('promo-input');
+      const totalValElem = document.getElementById('total-val');
+      const promoRow = document.getElementById('promo-discount-row');
+      const promoNameSpan = document.getElementById('applied-promo-name');
+      const promoSavingsVal = document.getElementById('promo-savings-val');
+      const shippingFeeValElem = document.getElementById('shipping-fee-val');
+
+      if (!totalValElem) return;
+
+      const code = codeInput ? currentPromoInput() : '';
+
+      // 1. 計算商品經由團購組合折抵後的小計
+      let discountedSubtotal = 0;
+      cart.forEach(item => {
+        discountedSubtotal += calculateItemSubtotal(item);
+      });
+
+      let promoDiscountAmount = 0; 
+
+      // 預設先隱藏折扣碼顯示列
+      if (promoRow) {
+        promoRow.classList.add('hidden');
+      }
+
+      // 2. 判斷是否有合法的優惠碼（伺服器確認過的規則）
+      const rule = getAppliedPromoRule(discountedSubtotal);
+      showPromoMessage(code, discountedSubtotal);
+
+      if (rule) {
+        promoDiscountAmount = calcPromoDiscount(rule, discountedSubtotal);
+        if (promoRow) promoRow.classList.remove('hidden');
+        if (promoNameSpan) promoNameSpan.textContent = '🏷️ ' + (rule.name || code);
+        if (promoSavingsVal) promoSavingsVal.textContent = '-$' + promoDiscountAmount;
+      }
+
+      // 3. 取得目前選取的物流方式與運費 (超取 60 / 宅配 80 / 自取 0)
+      updateShippingOptions();
+      const shipCalc = calcCartShipping();
+      const shippingFee = shipCalc.fee;
+
+      // 更新畫面上物流運費文字
+      if (shippingFeeValElem) {
+        shippingFeeValElem.innerText = shippingFee === 0 ? (shipCalc.free ? '🎉 免運' : '免運費') : ('$' + shippingFee);
+      }
+      showFreeShippingHint(shipCalc);
+
+      // 4. 計算最終金額：(商品折後金額 - 折扣碼折抵) + 運費
+      const finalGoodsAmount = Math.max(0, discountedSubtotal - promoDiscountAmount);
+      const finalTotal = finalGoodsAmount + shippingFee;
+
+      // 渲染最終總金額
+      totalValElem.innerText = '$' + finalTotal;
+
+      // 5. 存入全域變數，供 submitOrder 送出訂單時直接引用
+      window.currentCalculatedShippingFee = shippingFee;
+      window.currentCalculatedFinalTotal = finalTotal;
+    }
+    
+    // ==========================================
+    // 🚚【配送方式欄位動態切換與備註文字修飾】
+    // ==========================================
+    function toggleAddressPlaceholder() {
+      const methodSelect = document.getElementById('cust-shipping-method');
+      const cvsGroup = document.getElementById('cvs-fields-group');
+      const homeGroup = document.getElementById('home-address-group');
+      const label = document.getElementById('address-label');
+      const input = document.getElementById('cust-address');
+      const noteText = document.getElementById('shipping-note-text');
+      const noteBox = document.getElementById('shipping-note-box');
+
+      if (!methodSelect) return;
+      const method = methodSelect.value;
+      const isCvs = (method === '7-11店到店' || method === '全家店到店');
+
+      if (isCvs) {
+        if (cvsGroup) cvsGroup.classList.remove('hidden');
+        if (homeGroup) homeGroup.classList.add('hidden');
+        const lookupLink = document.getElementById('cvs-lookup-link');
+        const lookupText = document.getElementById('cvs-lookup-text');
+        const isFamily = (method === '全家店到店');
+        if (lookupLink) lookupLink.href = isFamily ? 'https://www.family.com.tw/Marketing/zh/Map' : 'https://emap.pcsc.com.tw/';
+        if (lookupText) lookupText.innerText = isFamily ? '🔍 開啟全家門市查詢 ↗' : '🔍 開啟 7-11 門市查詢 ↗';
+        if (noteBox) noteBox.classList.remove('hidden');
+        if (noteText) {
+          noteText.innerHTML = '⚠️ <strong>超取提醒</strong>：超商取貨若超過材積與重量限制，需配合拆單或改以宅配出貨喔！';
+        }
+      } else {
+        if (cvsGroup) cvsGroup.classList.add('hidden');
+        if (homeGroup) homeGroup.classList.remove('hidden');
+        
+        if (method === '宅配到府' || method === '郵寄到府') {
+          if (label) label.innerText = '宅配收件地址 *';
+          if (input) input.placeholder = '例: 新北市永和區中山路一段123號5樓';
+          if (noteBox) noteBox.classList.remove('hidden');
+          if (noteText) {
+            noteText.innerHTML = '📦 <strong>宅配提醒</strong>：基本運費 80 元，若購買大型物件或商品件數超過常規材積，運費將另行計算補收。';
+          }
+        } else if (method === '面交' || method === '自取') {
+          // 🌟 自取/面交：地點欄位改為選填，讓客人寫想約的地點
+          if (label) label.innerText = '面交備註地點 (選填)';
+          if (input) input.placeholder = '例: 三重 / 中和';
+          if (noteBox) noteBox.classList.remove('hidden');
+          if (noteText) {
+            noteText.innerHTML = '可約三重或中和面交自取，時間再和珈樂約';
+          }
+        } else {
+          if (noteBox) noteBox.classList.add('hidden');
+        }
+      }
+    }
+    // ==========================================
+    // 🚀【確認下單送出】完整修正版（支援雙欄位店名與店號）
+    // ==========================================
+    function submitOrder() {
+      const name = document.getElementById('cust-name').value.trim();
+      const phone = document.getElementById('cust-phone').value.trim();
+      const shipping = document.getElementById('cust-shipping-method').value;
+      const line = document.getElementById('cust-line').value.trim();
+      const accountLast5 = document.getElementById('cust-account-last5') ? document.getElementById('cust-account-last5').value.trim() : '';
+      const note = document.getElementById('cust-note').value.trim();
+
+      let finalAddress = '';
+      const isCvs = (shipping === '7-11店到店' || shipping === '全家店到店');
+
+      let cvsName = '';
+      let cvsCode = '';
+
+      if (isCvs) {
+        cvsName = document.getElementById('cust-cvs-name') ? document.getElementById('cust-cvs-name').value.trim() : '';
+        cvsCode = document.getElementById('cust-cvs-code') ? document.getElementById('cust-cvs-code').value.trim() : '';
+
+        if (!cvsName || !cvsCode) {
+          alert('請填寫完整「取貨門市名稱」與「6 位門市店號」！');
+          return;
+        }
+
+        // 依照需求：shipping_address (收件門市/地址) 只需要門市名稱 (如: 樂華門市)，不用額外寫上 7-11、全家 和店號 (店號已獨立記錄於 store_code 欄位)
+        let pureCvsName = cvsName
+          .replace(/7-ELEVEN|7-11|711|全家|FamilyMart/gi, '')
+          .replace(/[(（].*?[）)]/g, '')
+          .replace(/店號[：:\s]*\d+/g, '')
+          .trim();
+        if (!pureCvsName) pureCvsName = cvsName;
+
+        finalAddress = pureCvsName;
+      } else {
+        finalAddress = document.getElementById('cust-address') ? document.getElementById('cust-address').value.trim() : '';
+        if (!finalAddress && (shipping === '宅配到府' || shipping === '郵寄到府')) {
+          alert('請填寫完整收件地址！');
+          return;
+        }
+      }
+
+      if (!name || !phone) {
+        alert('請填寫完整訂購人姓名與手機號碼！');
+        return;
+      }
+
+      if (cart.length === 0) {
+        alert('購物車目前是空的，無法送出訂單！');
+        return;
+      }
+
+      const submitBtn = document.getElementById('btn-submit-order');
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '⏳ 正在送出訂單，請稍候...';
+      }
+
+      let originalSubtotal = 0;
+      let discountedSubtotal = 0;
+
+      const orderItems = cart.map(item => {
+        const product = item.product;
+        const totalQty = getGroupTotalQty(product.product_id);
+        const effectivePrice = calculateDiscountedPrice(product, totalQty);
+        const origPrice = Number(product.product_price || product.price || 0);
+        const itemSub = calculateItemSubtotal(item);
+
+        originalSubtotal += origPrice * item.qty;
+        discountedSubtotal += itemSub;
+
+        return {
+          product_id: product.product_id,
+          product_name: product.product_name,
+          variant: item.variant,
+          qty: item.qty,
+          unit_price: origPrice,
+          effective_price: effectivePrice,
+          subtotal: itemSub,
+          category_name: product.category_name
+        };
+      });
+
+      // 🎟️ 優惠碼：還在確認中就請客人稍等；無效的碼問客人要不要不用優惠碼直接下單
+      const typedPromo = currentPromoInput();
+      const promoRule = getAppliedPromoRule(discountedSubtotal);
+      const resetSubmitBtn = () => {
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.innerHTML = '<span>🚀 確認下單 </span>'; }
+      };
+      if (typedPromo && (promoState.code !== typedPromo || promoState.status === 'checking')) {
+        alert('優惠碼確認中，請稍等一秒再按一次「確認下單」！');
+        if (promoState.code !== typedPromo) onPromoInput();
+        resetSubmitBtn();
+        return;
+      }
+      if (typedPromo && !promoRule) {
+        const why = promoState.status === 'bad' ? promoState.message : (promoNotForCart(promoState.rule, discountedSubtotal) ? '此優惠碼無法使用' : ('優惠碼「' + typedPromo + '」要滿 $' + (promoState.rule ? promoState.rule.min_spend : 0) + ' 才能使用'));
+        if (!confirm(why + '\n\n要不使用優惠碼，直接送出訂單嗎？')) { resetSubmitBtn(); return; }
+      }
+      const promoCode = promoRule ? typedPromo : '';
+      const promoDiscount = promoRule ? calcPromoDiscount(promoRule, discountedSubtotal) : 0;
+      let finalTotal = Math.max(0, discountedSubtotal - promoDiscount);
+
+      // 🚚 取得運費與包含運費的真正總金額（優先讀取全域變數，若無則防呆計算）
+      const shippingSelect = document.getElementById('cust-shipping-method');
+      const selectedOpt = shippingSelect ? shippingSelect.options[shippingSelect.selectedIndex] : null;
+      const baseShippingFee = selectedOpt ? Number(selectedOpt.getAttribute('data-fee') || 0) : 60;
+      updateShippingOptions();
+      const currentShippingFee = calcCartShipping().fee; // 🚚 免運規則（伺服器會再算一次）
+
+      // 應付總金額 = (商品折後金額 finalTotal) + 運費
+      const finalOrderTotal = finalTotal + currentShippingFee;
+
+      // 📦 完整打包要送到後端的 payload 資料（補齊物流運費與金額欄位）
+      const payload = {
+        customer_name: name,
+        phone_number: phone,      
+        line_name: line,          
+        shipping_method: shipping,
+        shipping_fee: currentShippingFee,          // 👈 【新增】運費 (60 / 80 / 0)
+        運費: currentShippingFee,                  // 👈 中文欄位備援
+        shipping_address: finalAddress,
+        store_code: cvsCode,
+        store_name: cvsName,
+        cvs_code: cvsCode,
+        cvs_name: cvsName,
+        超商店號: cvsCode,
+        門市名稱: cvsName,
+        account_last5: accountLast5,
+        帳號末五碼: accountLast5,
+        note: note,
+        promo_code: promoCode,
+        order_subtotal: discountedSubtotal,        // 👈 商品折後小計
+        order_total: finalOrderTotal,              // 👈 【關鍵修正】包含運費的真正總金額
+        total_price: finalOrderTotal,              // 👈 雙重保險
+        original_total: originalSubtotal,          // 原價總金額
+        final_total: finalOrderTotal,
+        payment_status: '未付款',
+        delivery_status: '未下單',
+        member_token: memberToken,                 // 🔒 限會員商品要會員才能下單
+        items: orderItems
+      };
+
+// 呼叫後端 Google Apps Script
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (res && res.success) {
+            
+            // 🌟 1. 喚起精美的下單成功與匯款帳號彈窗！
+            showOrderSuccessModal(res.order_id || res.id, (res.order_total !== undefined ? res.order_total : finalOrderTotal));
+
+            // 清掉優惠碼
+            const promoBox = document.getElementById('promo-input');
+            if (promoBox) promoBox.value = '';
+            promoState = { code: '', status: '', rule: null, message: '' };
+
+            // 2. 清空購物車資料
+            if (typeof cart !== 'undefined') {
+              cart = [];
+            }
+            if (typeof saveCartToLocalStorage === 'function') {
+              saveCartToLocalStorage();
+            }
+            if (typeof updateCartUI === 'function') {
+              updateCartUI();
+            }
+
+            // 3. 清空結帳表單輸入框
+            document.getElementById('cust-name').value = '';
+            document.getElementById('cust-phone').value = '';
+            document.getElementById('cust-line').value = '';
+            if (document.getElementById('cust-address')) document.getElementById('cust-address').value = '';
+            if (document.getElementById('cust-cvs-name')) document.getElementById('cust-cvs-name').value = '';
+            if (document.getElementById('cust-cvs-code')) document.getElementById('cust-cvs-code').value = '';
+            if (document.getElementById('cust-account-last5')) document.getElementById('cust-account-last5').value = '';
+            document.getElementById('cust-note').value = '';
+            prefillCheckout();
+
+            // 4. 恢復送出按鈕狀態
+            const submitBtn = document.getElementById('btn-submit-order');
+            if (submitBtn) {
+              submitBtn.disabled = false;
+              submitBtn.innerHTML = '<span>🚀 確認下單 </span>';
+            }
+
+            // 5. 隱藏結帳表單容器
+            const checkoutContainer = document.getElementById('checkout-form-container');
+            if (checkoutContainer) {
+              checkoutContainer.classList.add('hidden');
+            }
+
+          } else {
+            alert('下單失敗：' + (res.error || '未知錯誤'));
+            const submitBtn = document.getElementById('btn-submit-order');
+            if (submitBtn) {
+              submitBtn.disabled = false;
+              submitBtn.innerHTML = '<span>🚀 確認下單 </span>';
+            }
+          }
+        })
+        .withFailureHandler(function(err) {
+          alert('系統通訊錯誤：' + err.message);
+          const submitBtn = document.getElementById('btn-submit-order');
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = '<span>🚀 確認下單 </span>';
+          }
+        })
+        .submitOrderData(payload);
+        } 
+// ==========================================
+    // 💳【匯款彈窗控制與複製帳號邏輯】
+    // ==========================================
+    function copyBankAccount() {
+      const accNum = document.getElementById('bank-account-num').innerText.trim();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(accNum).then(() => {
+          alert('✅ 匯款帳號已複製到剪貼簿：' + accNum);
+        }).catch(() => {
+          prompt('請長按或選取複製帳號：', accNum);
+        });
+      } else {
+        prompt('請長按或選取複製帳號：', accNum);
+      }
+    }
+
+    function showOrderSuccessModal(orderId, orderTotal) {
+      const idEl = document.getElementById('modal-order-id');
+      const totalEl = document.getElementById('modal-order-total');
+      const modal = document.getElementById('order-success-modal');
+      
+      if (idEl) idEl.innerText = orderId || '已建立';
+      if (totalEl) totalEl.innerText = '$' + Number(orderTotal || 0).toLocaleString();
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    function closeSuccessModal() {
+      const modal = document.getElementById('order-success-modal');
+      if (modal) modal.classList.add('hidden');
+      
+      // 關閉右側抽屜並將頁面滾動到最上方
+      if (typeof toggleCartDrawer === 'function') {
+        toggleCartDrawer(false);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ==========================================
+    // 💚 LINE 會員登入：只用來查自己的訂單、結帳自動帶入資料（第二間店沒有「限會員」商品）
+    // ==========================================
+    function isMembersOnlyValue(v) { return false; }
+
+    // 沒有限會員商品，所有商品都不鎖
+    function isLockedForMe(product) { return false; }
+
+    function memberLockHint() { return ''; }
+    function memberLockButtonText() { return ''; }
+
+    function openMemberModal() {
+      renderMemberModal();
+      document.getElementById('member-modal').classList.remove('hidden');
+    }
+
+    function closeMemberModal() {
+      document.getElementById('member-modal').classList.add('hidden');
+    }
+
+    function renderMemberModal(message) {
+      const body = document.getElementById('member-modal-body');
+      const msg = message ? `<p class="bg-rose-50 text-rose-700 text-xs font-bold rounded-xl p-2.5">${message}</p>` : '';
+
+      // 已登入：「我的訂單」「登出」
+      if (memberToken && memberInfo.status) {
+        body.innerHTML = msg + `<p class="text-center font-bold text-[#3B7F79]">✅ 已經用 LINE 登入</p>
+          <div class="flex gap-2 pt-1">
+          <button type="button" onclick="closeMemberModal(); openOrderModal();" class="flex-1 bg-[#EEF7F5] hover:bg-teal-100 text-[#3B7F79] font-bold py-2.5 rounded-xl text-sm">📦 我的訂單</button>
+          <button type="button" onclick="memberLogout()" class="shrink-0 px-4 text-gray-400 hover:text-gray-600 text-xs font-bold">登出</button>
+        </div>`;
+        return;
+      }
+      // 還沒登入
+      if (!memberInfo.login_url) {
+        body.innerHTML = `<p class="text-center">會員功能準備中，有問題請先私訊官方 LINE 唷！</p>`;
+        return;
+      }
+      body.innerHTML = msg + `<p class="leading-relaxed text-center">用 LINE 登入就能：<br>📦 隨時查看自己的訂單進度<br><span class="text-xs text-gray-400">只需要登入一次，這支手機之後會記住。</span></p>
+        <a href="${memberInfo.login_url}" target="_top" class="block w-full text-center bg-[#06C755] hover:bg-[#05b34c] text-white font-extrabold py-3 rounded-xl shadow-sm">💚 用 LINE 登入</a>`;
+    }
+
+    // ==========================================
+    // 🏠【首頁新版型】2026-12-16：大橫幅、圓形分類、分區左右滑動商品、查詢訂單
+    // ==========================================
+    function escHtml(s) {
+      return String(s === undefined || s === null ? '' : s)
+        .replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+    function stripEmoji(s) {
+      return String(s || '').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu, '').replace(/👉/g, '').trim();
+    }
+    function splitLabels(v) {
+      return String(v || '').split(/[,，、]/).map(s => s.trim()).filter(Boolean);
+    }
+    function visibleProducts() {
+      return groupedProducts.filter(p => p.product_status !== '下架');
+    }
+    function getVisibleCategories() {
+      const count = {};
+      visibleProducts().forEach(p => { const c = String(p.category_name || '').trim(); if (c) count[c] = (count[c] || 0) + 1; });
+      return Object.keys(count).sort((a, b) => count[b] - count[a]);
+    }
+
+    // 公告的圖片
+    function annImage(a) {
+      let url = String(a.announcement_image || a.media_url || a.image_url || '').trim();
+      if (!url && a.media_list) {
+        try {
+          const list = typeof a.media_list === 'string' ? JSON.parse(a.media_list) : a.media_list;
+          if (Array.isArray(list) && list[0]) url = String(list[0].media_url || '').trim();
+        } catch (e) {}
+      }
+      return /^https?:/.test(url) ? url.replace(/^http:/, 'https:') : '';
+    }
+
+    // 公告 → 首頁的分區（新品上架、熱銷排行…），同一個標籤只要一個
+    // 規則（Patty 2026-12-16，LINE 打公告標題用同一套）：公告的標籤（推廣類型＋情境標籤）
+    // 只要有一個出現在商品的推廣類型或情境標籤就放進來；下架、過結單日的商品本來就看不到
+    function getHomeSections() {
+      const seen = {};
+      const list = [];
+      announcements.forEach(a => {
+        const labels = splitLabels(a.promotion_type || a.promotion_type_name).concat(splitLabels(a.promotion_tags || a.promotion_tags_name));
+        const type = labels[0];
+        if (!type || seen[type]) return;
+        seen[type] = true;
+        const items = visibleProducts().filter(p =>
+          splitLabels(p.promotion_type).concat(splitLabels(p.promotion_tags)).some(l => labels.includes(l)));
+        list.push({
+          key: 'sec-' + list.length,
+          type: type,
+          title: stripEmoji(a.announcement_title) || type,
+          en: sectionEnglish(type + stripEmoji(a.announcement_title)),
+          desc: String(a.announcement_description || '').trim(),
+          img: annImage(a),
+          items: items
+        });
+      });
+      // 順序（Patty 2026-12-16）：本月主打 → 新品上架 → 熱銷排行 → 其他
+      const rank = s => { const t = s.type + s.title; return /主打/.test(t) ? 0 : /新品|上新/.test(t) ? 1 : /熱銷|排行/.test(t) ? 2 : 3; };
+      list.sort((a, b) => rank(a) - rank(b));
+      list.forEach((s, i) => { s.key = 'sec-' + i; });
+      return list;
+    }
+
+    // 只有一個商品的分區（例如本月主打）：一張大圖＋名稱、價格、介紹
+    function bigCardHtml(p, s) {
+      const locked = isLockedForMe(p);
+      const img = parseProductImages(p)[0];
+      const click = locked ? 'openMemberModal()' : `openProductGalleryModal('${escHtml(p.product_id)}', 0, event)`;
+      const hasDiscount = isDiscountActive(p.discount_apply);
+      return `
+        <div class="bg-white rounded-3xl shadow-sm border border-teal-100 overflow-hidden grid sm:grid-cols-5 cursor-pointer hover:shadow-md transition" onclick="${click}">
+          ${locked ? `
+            <div class="sm:col-span-2 aspect-square bg-gradient-to-br from-teal-50 to-[#E2F1EE] flex flex-col items-center justify-center gap-2 text-center p-6">
+              <span class="text-5xl">🔒</span>
+              <span class="text-base font-bold text-[#3B7F79]">會員限定商品</span>
+              <span class="text-xs text-teal-400">用 LINE 登入開通，就看得到圖片、可以下單</span>
+            </div>` : `
+            <div class="sm:col-span-2 aspect-square bg-gray-50 overflow-hidden"><img src="${escHtml(img)}" alt="${escHtml(p.product_name)}" decoding="async" class="w-full h-full object-cover img-crop"></div>`}
+          <div class="sm:col-span-3 p-6 sm:p-10 flex flex-col justify-center gap-3">
+            <span class="self-start text-[11px] font-bold tracking-widest text-white bg-[#6BB3AC] px-3 py-1 rounded-full">✨ ${escHtml(s.title)}</span>
+            <h3 class="text-xl sm:text-2xl font-black text-[#2C6B66] leading-snug">${escHtml(p.product_name)}</h3>
+            <p class="text-2xl font-black text-[#3F8A83]">${escHtml(getPriceRangeText(p))} <span class="text-xs font-bold text-gray-400">團購價</span></p>
+            ${hasDiscount ? `<p class="bg-teal-50 border border-teal-100 text-[#3B7F79] text-sm font-bold rounded-xl px-3 py-2">🔥 ${escHtml(getDiscountDisplayString(p))}</p>` : ''}
+            ${p.product_description ? `<p class="text-sm text-gray-500 leading-relaxed whitespace-pre-line line-clamp-4">${escHtml(p.product_description)}</p>` : ''}
+            <span class="self-start mt-1 bg-[#4E9E97] hover:bg-[#3F8A83] text-white font-bold px-6 py-2.5 rounded-full shadow-sm text-sm">${locked ? '🔒 開通會員看商品' : '🛒 看商品・加入購物車'}</span>
+          </div>
+        </div>`;
+    }
+    function sectionEnglish(text) {
+      const rules = [[/新品|新貨|上新/, 'NEW ARRIVAL'], [/熱銷|熱賣|排行/, 'BEST SELLERS'], [/快閃|優惠|特價|下殺|折扣/, 'SPECIAL OFFER'],
+        [/主打/, 'FEATURED'], [/必敗|推薦|私心/, 'MUST HAVE'], [/代購/, 'GLOBAL SHOPPING'], [/節|慶/, 'FESTIVAL']];
+      const hit = rules.find(r => r[0].test(text));
+      return hit ? hit[1] : 'SELECTED';
+    }
+
+    let heroIndex = 0, heroTimer = null, heroCount = 0;
+    function renderHome() {
+      const searching = !!document.getElementById('search-input').value.trim();
+      const sections = getHomeSections();
+
+      // 🎞️ 大橫幅
+      const slides = sections.filter(s => s.img);
+      const hero = document.getElementById('hero');
+      heroCount = slides.length;
+      if (slides.length > 0) {
+        document.getElementById('hero-track').innerHTML = slides.map(s => `
+          <div class="w-full shrink-0 grid sm:grid-cols-5 bg-[#E2F1EE]">
+            <div class="hidden sm:flex sm:col-span-2 p-8 flex-col justify-center gap-2">
+              <p class="section-en text-xs text-teal-400">${escHtml(s.en)}</p>
+              <h2 class="text-xl sm:text-3xl font-black text-[#2C6B66] leading-snug">${escHtml(s.title)}</h2>
+              ${s.desc ? `<p class="text-sm text-[#3B7F79]">${escHtml(s.desc)}</p>` : ''}
+              <div><button type="button" onclick="goSection('${s.key}')" class="mt-2 bg-white hover:bg-teal-50 text-[#3B7F79] text-sm font-bold px-5 py-2 rounded-full shadow-sm border border-teal-200">看看商品 ›</button></div>
+            </div>
+            <div class="relative sm:col-span-3 aspect-[16/10] sm:aspect-auto sm:min-h-[300px] bg-white cursor-pointer" onclick="goSection('${s.key}')">
+              <img src="${escHtml(s.img)}" alt="${escHtml(s.title)}" class="w-full h-full object-cover" decoding="async">
+              <span class="sm:hidden absolute right-3 bottom-7 bg-white/90 text-[#3B7F79] text-xs font-bold px-3 py-1.5 rounded-full shadow">看看商品 ›</span>
+            </div>
+          </div>`).join('');
+        document.getElementById('hero-dots').innerHTML = slides.length > 1 ? slides.map((s, i) =>
+          `<button type="button" aria-label="第 ${i + 1} 張" onclick="showHero(${i}, true)" class="hero-dot w-2 h-2 min-h-0 rounded-full bg-white/70 transition-all"></button>`).join('') : '';
+        showHero(Math.min(heroIndex, slides.length - 1));
+        if (!heroTimer && slides.length > 1) heroTimer = setInterval(() => showHero((heroIndex + 1) % heroCount), 5000);
+      }
+      hero.classList.toggle('hidden', slides.length === 0 || searching);
+
+      // ⭕ 圓形分類
+      const cats = getVisibleCategories();
+      const circles = document.getElementById('category-circles');
+      document.getElementById('category-circles-row').innerHTML =
+        [['All', '全部商品', '🏬']].concat(cats.map(c => ['tag:' + c, c, categoryIcon(c)])).map(c => `
+          <button type="button" onclick="pickCategory('${escHtml(c[0])}')" class="shrink-0 flex flex-col items-center gap-2 group">
+            <span class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-white shadow-sm border border-teal-100 flex items-center justify-center text-2xl sm:text-3xl group-hover:scale-105 transition">${c[2]}</span>
+            <span class="text-xs sm:text-sm font-bold text-[#2C6B66] whitespace-nowrap">${escHtml(c[1])}</span>
+          </button>`).join('');
+      circles.classList.toggle('hidden', cats.length === 0 || searching);
+
+      // 🗂️ 分區
+      const box = document.getElementById('home-sections');
+      box.innerHTML = searching ? '' : sections.filter(s => s.items.length > 0).map(s => `
+        <section id="${s.key}" class="scroll-mt-32">
+          <div class="flex items-end justify-between mb-3">
+            <div>
+              <h2 class="section-en text-2xl sm:text-3xl text-[#2C6B66]">${escHtml(s.en)}</h2>
+              <p class="text-sm text-teal-400 mt-1 font-medium">${escHtml(s.title)}</p>
+            </div>
+            ${s.items.length > 1 ? `<button type="button" onclick="pickCategory('tag:${escHtml(s.type)}')" class="text-xs font-bold text-[#4E9E97] hover:underline shrink-0">看全部 ›</button>` : ''}
+          </div>
+          ${s.items.length === 1 ? bigCardHtml(s.items[0], s) : s.items.length <= 3 ? `<div class="grid ${s.items.length === 2 ? 'grid-cols-2 sm:max-w-2xl' : 'grid-cols-3 sm:max-w-4xl'} gap-3 sm:gap-4">
+            ${s.items.map(p => miniCardHtml(p, true)).join('')}
+          </div>` : `<div class="relative">
+            <button type="button" onclick="scrollRow('${s.key}', -1)" class="hidden sm:flex absolute -left-3 top-[38%] z-10 w-9 h-9 rounded-full bg-white shadow-md border border-teal-100 items-center justify-center text-[#3B7F79]">‹</button>
+            <div id="${s.key}-row" class="flex gap-3 sm:gap-4 overflow-x-auto no-scrollbar snap-x snap-mandatory scroll-smooth pb-2">
+              ${s.items.slice(0, 15).map(miniCardHtml).join('')}
+            </div>
+            <button type="button" onclick="scrollRow('${s.key}', 1)" class="hidden sm:flex absolute -right-3 top-[38%] z-10 w-9 h-9 rounded-full bg-white shadow-md border border-teal-100 items-center justify-center text-[#3B7F79]">›</button>
+          </div>`}
+        </section>`).join('');
+
+      document.getElementById('all-products-sub').textContent = searching ? '搜尋結果' : '全部商品';
+    }
+
+    // fluid：2～3 個商品的分區用平均排列（寬度跟著格子），4 個以上才是左右滑的固定寬度
+    function miniCardHtml(p, fluid) {
+      const locked = isLockedForMe(p);
+      const img = parseProductImages(p)[0];
+      const click = locked ? 'openMemberModal()' : `openProductGalleryModal('${escHtml(p.product_id)}', 0, event)`;
+      return `
+        <div class="${fluid === true ? 'w-full' : 'snap-start shrink-0 w-40 sm:w-52'} bg-white rounded-2xl shadow-sm border border-teal-100 overflow-hidden cursor-pointer hover:shadow-md transition" onclick="${click}">
+          ${locked ? `
+            <div class="aspect-square bg-gradient-to-br from-teal-50 to-[#E2F1EE] flex flex-col items-center justify-center gap-1 text-center p-3">
+              <span class="text-3xl">🔒</span>
+              <span class="text-xs font-bold text-[#3B7F79]">會員限定</span>
+              <span class="text-[10px] text-teal-400">LINE 登入開通看圖片</span>
+            </div>` : `
+            <div class="aspect-square bg-gray-50 overflow-hidden"><img src="${escHtml(img)}" alt="${escHtml(p.product_name)}" loading="lazy" decoding="async" class="w-full h-full object-cover img-crop"></div>`}
+          <div class="p-3 space-y-1">
+            <p class="clamp-2 text-sm font-bold text-gray-800 leading-snug min-h-[2.5rem]">${escHtml(p.product_name)}</p>
+            <p class="text-sm font-black text-[#3F8A83]">${escHtml(getPriceRangeText(p))}</p>
+          </div>
+        </div>`;
+    }
+
+    function categoryIcon(name) {
+      const rules = [[/美體|瘦身|塑身|體態|體雕|纖體/, '🧘‍♀️'], [/獨家|代理|限定/, '👑'],
+        [/穿搭|服|衣|褲|裙|外套|針織|上衣|洋裝|時尚|女裝|男裝/, '👗'], [/鞋|靴/, '👟'], [/包|袋/, '👜'], [/配件|髮飾|眼鏡|帽/, '🎀'], [/飾|首飾|耳環|項鍊/, '💍'], [/生鮮|蔬果|水果/, '🥬'],
+        [/童|兒|寶寶|母嬰|嬰|孕|文具|玩具/, '🧸'], [/寵物|貓|狗/, '🐾'], [/3C|電子|手機|家電|電器/, '🔌'],
+        [/保養|美妝|彩妝|面膜|美容|香氛|香水/, '💄'], [/保健|營養|酵素|維他命|健康/, '💊'], [/髮|洗沐|沐浴|個人清潔/, '🧴'],
+        [/食|吃|零食|生鮮|飲|茶|咖啡|甜點|伴手禮/, '🍱'], [/家|居|生活|收納|清潔|廚|寢具|毛巾/, '🏠'],
+        [/運動|健身|戶外|露營/, '🏃‍♀️'], [/旅|票券|行李/, '🧳'], [/代購|日韓|歐美|全球|進口/, '✈️']];
+      const hit = rules.find(r => r[0].test(name));
+      return hit ? hit[1] : '🎁';
+    }
+
+    function showHero(i, userClick) {
+      const track = document.getElementById('hero-track');
+      if (!track || heroCount === 0) return;
+      heroIndex = (i + heroCount) % heroCount;
+      track.style.transform = `translateX(-${heroIndex * 100}%)`;
+      document.querySelectorAll('.hero-dot').forEach((d, k) => {
+        d.className = 'hero-dot h-2 min-h-0 rounded-full transition-all ' + (k === heroIndex ? 'w-6 bg-[#4E9E97]' : 'w-2 bg-white/80');
+      });
+      if (userClick && heroTimer) { clearInterval(heroTimer); heroTimer = setInterval(() => showHero((heroIndex + 1) % heroCount), 5000); }
+    }
+
+    // 橫幅手指左右滑
+    (function () {
+      let x0 = null;
+      document.addEventListener('touchstart', e => { if (e.target.closest && e.target.closest('#hero-track')) x0 = e.touches[0].clientX; }, { passive: true });
+      document.addEventListener('touchend', e => {
+        if (x0 === null) return;
+        const dx = e.changedTouches[0].clientX - x0; x0 = null;
+        if (Math.abs(dx) > 40) showHero(heroIndex + (dx < 0 ? 1 : -1), true);
+      }, { passive: true });
+    })();
+
+    function scrollRow(key, dir) {
+      const row = document.getElementById(key + '-row');
+      if (row) row.scrollBy({ left: dir * row.clientWidth * 0.8, behavior: 'smooth' });
+    }
+    function goSection(key) {
+      const el = document.getElementById(key);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    function pickCategory(filterKey) {
+      filterCategory(filterKey);
+      document.getElementById('all-products').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    function goHome(e) {
+      if (e) e.preventDefault();
+      const box = document.getElementById('search-input');
+      if (box.value) { box.value = ''; onSearchInput(); }
+      if (currentSelectedFilter !== 'All') filterCategory('All');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    let searchTimer = null;
+    function onSearchInput() {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => {
+        filterCategory(currentSelectedFilter);
+        renderHome();
+        if (document.getElementById('search-input').value.trim()) {
+          document.getElementById('all-products').scrollIntoView({ block: 'start' });
+        }
+      }, 250);
+    }
+
+    // 上方「會員登入」按鈕的字
+    function updateMemberNav() {
+      const btn = document.getElementById('member-nav-btn');
+      if (!btn) return;
+      const loggedIn = !!(memberToken && memberInfo.status);
+      btn.textContent = memberInfo.approved ? '💜 我的會員' : loggedIn ? '👤 我的會員' : '💚 LINE 會員登入';
+      const title = document.getElementById('member-modal-title');
+      if (title) title.textContent = loggedIn ? '我的會員' : 'LINE 會員登入';
+      prefillCheckout();
+    }
+
+    // 👤 LINE 登入的會員：結帳表單自動帶入 LINE 名稱、手機（空白才填，客人可以自己改）
+    function prefillCheckout() {
+      const tip = document.getElementById('checkout-login-tip');
+      if (tip) {
+        const showTip = !memberToken && !!memberInfo.login_url;
+        tip.classList.toggle('hidden', !showTip);
+        if (showTip) document.getElementById('checkout-login-btn').href = memberInfo.login_url;
+      }
+      const prof = memberToken && memberInfo.profile;
+      if (!prof) return;
+      const lineEl = document.getElementById('cust-line');
+      const phoneEl = document.getElementById('cust-phone');
+      if (lineEl && !lineEl.value && prof.line_name) lineEl.value = prof.line_name;
+      if (phoneEl && !phoneEl.value && prof.phone) phoneEl.value = prof.phone;
+    }
+
+    function memberLogout() {
+      if (!confirm('確定要登出嗎？')) return;
+      try { localStorage.removeItem('memberToken'); localStorage.removeItem('storeDataCache'); } catch (e) {}
+      location.reload();
+    }
+
+    // ==========================================
+    // 📦【查詢訂單】LINE 登入的人直接看自己的；沒登入用姓名＋手機末 4 碼
+    // ==========================================
+    function openOrderModal() {
+      document.getElementById('order-modal').classList.remove('hidden');
+      const loggedIn = !!(memberToken && memberInfo.status);
+      const mine = document.getElementById('order-mine');
+      if (loggedIn) {
+        mine.innerHTML = '<p class="text-center text-sm text-gray-400 py-4">⏳ 正在找您的訂單…</p>';
+        google.script.run
+          .withSuccessHandler(res => {
+            if (!res || !res.ok) { mine.innerHTML = `<p class="text-sm text-rose-600">${escHtml((res && res.message) || '查詢失敗')}</p>`; return; }
+            mine.innerHTML = `<p class="text-xs font-bold text-gray-500 mb-2">👤 用 LINE 登入後下的訂單</p>` +
+              (res.orders.length ? renderOrderList(res.orders) :
+                `<p class="text-sm text-gray-500 bg-gray-50 rounded-xl p-3">${res.found ? '之前的訂單都已完成，謝謝您的支持 ❤️' : '還沒有登入後下的訂單。登入前下的單，請用下面的姓名＋手機末 4 碼查詢。'}</p>`);
+          })
+          .withFailureHandler(err => { mine.innerHTML = `<p class="text-sm text-rose-600">${escHtml((err && err.message) || '網路不穩，請再試一次')}</p>`; })
+          .myOrders(memberToken);
+      } else {
+        mine.innerHTML = memberInfo.login_url ? `
+          <a href="${escHtml(memberInfo.login_url)}" target="_top" class="block w-full text-center bg-[#06C755] hover:bg-[#05b34c] text-white font-extrabold py-2.5 rounded-xl text-sm">💚 用 LINE 登入，以後不用輸入就能查</a>` : '';
+      }
+    }
+    function closeOrderModal() {
+      document.getElementById('order-modal').classList.add('hidden');
+    }
+    function submitOrderLookup() {
+      const name = document.getElementById('lookup-name').value.trim();
+      const phone = document.getElementById('lookup-phone').value.trim();
+      const out = document.getElementById('lookup-result');
+      if (!name || phone.replace(/\D/g, '').length < 4) { out.innerHTML = '<p class="text-sm text-rose-600">請輸入下單時的姓名和手機末 4 碼</p>'; return; }
+      out.innerHTML = '<p class="text-center text-sm text-gray-400 py-4">⏳ 查詢中…</p>';
+      google.script.run
+        .withSuccessHandler(res => {
+          if (!res || !res.ok) { out.innerHTML = `<p class="text-sm text-rose-600">${escHtml((res && res.message) || '查詢失敗')}</p>`; return; }
+          out.innerHTML = res.orders.length ? renderOrderList(res.orders) :
+            `<p class="text-sm text-gray-500 bg-gray-50 rounded-xl p-3">${res.found ? '您的訂單都已完成，謝謝您的支持 ❤️' : '查無符合的訂單，請確認姓名和手機末 4 碼是否和下單時相同。'}</p>`;
+        })
+        .withFailureHandler(err => { out.innerHTML = `<p class="text-sm text-rose-600">${escHtml((err && err.message) || '網路不穩，請再試一次')}</p>`; })
+        .lookupOrders(name, phone);
+    }
+    function renderOrderList(orders) {
+      const unpaid = orders.filter(o => o.payment === '未付款');
+      const sum = unpaid.reduce((s, o) => s + o.total, 0);
+      return (unpaid.length ? `<div class="bg-rose-50 border border-rose-200 text-rose-700 text-sm font-bold rounded-xl p-3 mb-3">🔴 還有 ${unpaid.length} 筆未付款，共 $${sum.toLocaleString()}</div>` : '') +
+        orders.map(o => `
+          <div class="border border-teal-100 rounded-2xl p-4 mb-3 space-y-2 bg-white">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-black text-[#2C6B66] text-sm">${escHtml(o.order_id)}</span>
+              <span class="text-xs text-gray-400">${escHtml(o.order_date)}</span>
+            </div>
+            <ul class="text-xs text-gray-600 space-y-0.5">${o.items.map(i => `<li>• ${escHtml(i)}</li>`).join('')}</ul>
+            <div class="flex flex-wrap items-center gap-1.5 pt-1">
+              <span class="text-sm font-black text-[#3F8A83] mr-auto">$${Number(o.total).toLocaleString()}</span>
+              ${o.payment ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${o.payment === '未付款' ? 'bg-rose-100 text-rose-700' : 'bg-emerald-50 text-emerald-700'}">${escHtml(o.payment)}</span>` : ''}
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#E6F3F0] text-[#3B7F79]">🚚 ${escHtml(o.status)}</span>
+            </div>
+            ${o.merged ? '<p class="text-[11px] text-gray-400">🔗 已合併出貨，運費只收一次</p>' : ''}
+          </div>`).join('') +
+        '<p class="text-[11px] text-gray-400 text-center">想跟其他訂單一起寄，請到官方 LINE 輸入「訂單號碼+併單」</p>';
+    }
+
+  </script>
+
+  <!-- 🖼️ 商品大圖與多圖閱覽 Modal -->
+  <div id="product-gallery-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xs p-3 sm:p-4 hidden">
+    <div class="bg-white rounded-3xl max-w-lg w-full max-h-[92vh] overflow-y-auto shadow-2xl relative flex flex-col">
+      <!-- Modal Header -->
+      <div class="p-4 border-b border-gray-100 flex items-center justify-between sticky top-0 bg-white/95 backdrop-blur-md z-10">
+        <div class="space-y-0.5 min-w-0 pr-2">
+          <h3 id="gallery-modal-title" class="font-extrabold text-base text-gray-900 truncate">商品名稱</h3>
+          <span id="gallery-modal-price" class="text-sm font-black text-[#3F8A83]">$0</span>
+        </div>
+        <button type="button" onclick="closeProductGalleryModal()" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 font-bold flex items-center justify-center text-sm shrink-0 transition">✕</button>
+      </div>
+
+      <!-- Main Image Display Container -->
+      <div class="p-4 space-y-3">
+        <div class="relative w-full aspect-square bg-gray-50 rounded-2xl overflow-hidden flex items-center justify-center group select-none">
+          <img id="gallery-modal-main-img" src="" class="w-full h-full object-contain img-crop transition duration-200">
+          
+          <span id="gallery-modal-counter" class="absolute top-3 right-3 bg-black/70 text-white text-[11px] font-bold px-2.5 py-1 rounded-full backdrop-blur-xs">
+            1 / 1
+          </span>
+
+          <!-- Nav Arrows -->
+          <button id="gallery-modal-prev" type="button" onclick="changeGalleryModalImage(-1)" class="absolute left-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/80 hover:bg-white text-gray-900 font-bold flex items-center justify-center shadow-lg transition text-sm">
+            ❮
+          </button>
+          <button id="gallery-modal-next" type="button" onclick="changeGalleryModalImage(1)" class="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/80 hover:bg-white text-gray-900 font-bold flex items-center justify-center shadow-lg transition text-sm">
+            ❯
+          </button>
+        </div>
+
+        <!-- Horizontal Thumbnails Strip -->
+        <div id="gallery-modal-thumbnails" class="flex items-center gap-2 overflow-x-auto py-1 px-0.5 scrollbar-thin">
+          <!-- Rendered dynamically -->
+        </div>
+
+        <!-- Description -->
+        <div class="bg-gray-50 rounded-2xl p-3.5 space-y-1 border border-gray-100">
+          <p class="text-xs font-bold text-gray-700">📝 商品說明：</p>
+          <p id="gallery-modal-desc" class="text-xs text-gray-600 whitespace-pre-wrap leading-relaxed">暫無說明</p>
+        </div>
+
+        <!-- Specs & Fast Add to Cart -->
+        <div id="gallery-modal-specs" class="pt-2 border-t border-gray-100">
+          <!-- Rendered dynamically -->
+        </div>
+
+        <button type="button" onclick="addFromGalleryModalToCart()" class="w-full bg-[#4E9E97] hover:bg-[#3F8A83] text-white font-extrabold py-3 rounded-2xl shadow-md text-xs transition flex items-center justify-center space-x-2 mt-2">
+          <span>🛒 確定加入購物車</span>
+        </button>
+      </div>
+    </div>
+  </div>
+  <!-- ================================================================= -->
+  <!-- 💳【下單成功與匯款帳號提示 Modal 視窗】 -->
+  <!-- ================================================================= -->
+  <div id="order-success-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-gray-100 overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-200">
+      
+      <!-- Modal 標題區 -->
+      <div class="bg-gradient-to-r from-[#3B7F79] via-[#4E9E97] to-[#2F716B] text-white p-5 text-center relative">
+        <div class="w-12 h-12 bg-white/20 rounded-2xl mx-auto flex items-center justify-center text-2xl mb-2 shadow-inner">
+          🎉
+        </div>
+        <h3 class="font-extrabold text-lg text-white">下單成功！感謝您的訂購</h3>
+        <p class="text-xs text-teal-200 mt-0.5">請於 48 小時內完成匯款，以利優先保留商品</p>
+      </div>
+
+      <!-- Modal 內容區 -->
+      <div class="p-6 space-y-4 text-xs text-gray-700">
+        
+        <!-- 訂單明細摘要 -->
+        <div class="bg-gray-50 border border-gray-200 rounded-2xl p-4 space-y-2">
+          <div class="flex justify-between items-center">
+            <span class="text-gray-500">訂單編號</span>
+            <span id="modal-order-id" class="font-mono font-bold text-gray-900 text-sm">--</span>
+          </div>
+          <div class="flex justify-between items-center">
+            <span class="text-gray-500">應付總金額 (含運費)</span>
+            <span id="modal-order-total" class="font-black text-base text-[#3F8A83]">$0</span>
+          </div>
+        </div>
+
+        <!-- 匯款帳號卡片 -->
+        <div class="bg-teal-50/70 border border-teal-200/80 rounded-2xl p-4 space-y-2.5">
+          <div class="flex items-center space-x-1.5 font-bold text-gray-800 text-xs border-b border-teal-100 pb-2">
+            <span>🏦</span>
+            <span>珈樂 匯款帳戶</span>
+          </div>
+          <div class="space-y-1.5 leading-relaxed text-[11px]">
+            <div class="flex justify-between items-center">
+              <span class="text-gray-500">銀行代碼：</span>
+              <span class="font-bold text-gray-800 font-mono">803 聯邦商業銀行</span>
+            </div>
+            <div class="flex justify-between items-center pt-1 border-t border-teal-100/60">
+              <span class="text-gray-500">匯款帳號：</span>
+              <div class="flex items-center space-x-2">
+                <span id="bank-account-num" class="font-mono font-black text-sm text-[#3F8A83] tracking-wider">888502765407</span>
+                <button type="button" onclick="copyBankAccount()" class="bg-[#4E9E97] hover:bg-[#3F8A83] active:scale-95 text-white text-[10px] font-bold px-2 py-0.5 rounded-lg transition shadow-xs">
+                  一鍵複製
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 貼心提醒 -->
+        <div class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200/70 rounded-xl p-3 leading-relaxed space-y-1">
+          <p class="font-bold flex items-center gap-1"><span>💬</span><span>匯款後對帳說明：</span></p>
+          <p>若您於下單時已填寫末五碼，系統將自動比對；若為臨櫃匯款或使用不同帳號，請至 LINE 社群/私訊告知珈樂唷！</p>
+        </div>
+
+        <!-- 其他付款方式 -->
+        <div class="text-[11px] text-gray-700 bg-gray-50 border border-gray-200 rounded-xl p-3 leading-relaxed flex items-center justify-between gap-3">
+          <p>💚 需要 <b>LINE Pay</b> 或其他付款方式，請透過官方 LINE 聯繫珈樂</p>
+          <a href="https://line.me/R/ti/p/@hsb9828w" target="_blank" rel="noopener" class="shrink-0 bg-[#06C755] text-white font-bold px-3 py-1.5 rounded-lg">加官方 LINE</a>
+        </div>
+
+        <!-- 關閉按鈕 -->
+        <button type="button" onclick="closeSuccessModal()" class="w-full bg-[#4E9E97] hover:bg-[#3F8A83] active:scale-98 text-white font-extrabold py-3 rounded-2xl text-xs shadow-md transition">
+          我知道了，完成訂購
+        </button>
+      </div>
+
+    </div>
+  </div>
+</body>
+</html>
