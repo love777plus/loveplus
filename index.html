@@ -338,29 +338,10 @@
 
         <!-- 配送地址 / 超商門市 雙欄位切換區 -->
         <div id="shipping-cvs-container" class="space-y-2">
-          <!-- 超商取貨專用：雙欄位 (門市名稱 + 店號) -->
-          <div id="cvs-fields-group" class="space-y-2">
-            <div class="mb-0.5">
-              <label class="block text-xs font-bold text-gray-700">超商門市資訊 *</label>
-            </div>
-
-            <!-- 🗺️ 開啟官方門市查詢（依配送方式自動切換 7-11 / 全家） -->
-            <a id="cvs-lookup-link" href="https://emap.pcsc.com.tw/" target="_blank" rel="noopener"
-               class="w-full bg-rose-50 hover:bg-rose-100 text-[#3F8A83] font-bold py-2.5 px-3 rounded-xl border border-rose-200 text-xs flex items-center justify-center gap-1.5 transition">
-              <span id="cvs-lookup-text">🔍 開啟 7-11 門市查詢 ↗</span>
-            </a>
-            <p class="text-[11px] text-gray-500 leading-relaxed">查到門市後，請把「門市名稱」和「6 位店號」填到下面兩格。</p>
-            
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <div>
-                <label class="block text-[11px] font-semibold text-gray-500 mb-1">1. 取貨門市名稱 *</label>
-                <input type="text" id="cust-cvs-name" placeholder="例: 7-11 樂華門市" class="w-full bg-gray-50 border border-gray-200 focus:bg-white focus:border-[#4E9E97] rounded-xl px-3 py-2 text-xs text-gray-800 outline-none transition">
-              </div>
-              <div>
-                <label class="block text-[11px] font-semibold text-gray-500 mb-1">2. 門市 6 位店號 *</label>
-                <input type="text" id="cust-cvs-code" placeholder="例: 123456" class="w-full bg-gray-50 border border-gray-200 focus:bg-white focus:border-[#4E9E97] rounded-xl px-3 py-2 text-xs text-gray-800 outline-none transition font-mono">
-              </div>
-            </div>
+          <!-- 超商取貨：只填門市名稱（2026-12-17 拿掉店號與門市查詢） -->
+          <div id="cvs-fields-group" class="space-y-1">
+            <label class="block text-xs font-bold text-gray-700 mb-1">取貨門市名稱 *</label>
+            <input type="text" id="cust-cvs-name" placeholder="例: 樂華門市" class="w-full bg-gray-50 border border-gray-200 focus:bg-white focus:border-[#4E9E97] rounded-xl px-3.5 py-2 text-xs text-gray-800 outline-none transition">
           </div>
 
           <!-- 宅配/自取專用：單一地址欄位 -->
@@ -1447,6 +1428,7 @@ function renderProducts(filterKey, searchKeyword = '') {
       const modal = document.getElementById('product-gallery-modal');
       if (!modal) return;
 
+      renderGalleryModalSpecs();
       updateGalleryModalView();
       modal.classList.remove('hidden');
     }
@@ -1480,9 +1462,6 @@ function renderProducts(filterKey, searchKeyword = '') {
 
       const titleEl = document.getElementById('gallery-modal-title');
       if (titleEl) titleEl.textContent = p.product_name || '商品詳情';
-
-      const priceEl = document.getElementById('gallery-modal-price');
-      if (priceEl) priceEl.textContent = `$${getSpecPrice(p, (p.options || [])[0])}`;
 
       const descEl = document.getElementById('gallery-modal-desc');
       if (descEl) descEl.textContent = p.product_description || '暫無商品說明';
@@ -1519,61 +1498,109 @@ function renderProducts(filterKey, searchKeyword = '') {
         }
       }
 
-      const specContainer = document.getElementById('gallery-modal-specs');
-      if (specContainer) {
-        const options = (p.options && p.options.length > 0) ? p.options : ['單一規格'];
-        specContainer.innerHTML = `
-          <div class="space-y-1.5">
-            <label class="block text-xs font-bold text-gray-700">選擇規格與數量：</label>
-            <div class="flex flex-wrap items-center gap-2 bg-gray-50 p-2 rounded-xl border border-gray-200">
-              ${renderSpecSelector(
-                p,
-                options,
-                options[0],
-                'flex-1 bg-transparent text-xs font-bold text-gray-800 outline-none',
-                `id="gallery-modal-spec-select" onchange="document.getElementById('gallery-modal-price').textContent = '$' + getSpecPrice(currentGalleryProduct, this.value)"`
-              )}
-              <div class="flex items-center space-x-1 shrink-0">
-                <button type="button" onclick="const input = document.getElementById('gallery-modal-qty'); if(input) input.value = Math.max(1, (parseInt(input.value)||1)-1);" class="w-7 h-7 rounded-lg bg-white border border-gray-300 font-bold text-xs flex items-center justify-center">-</button>
-                <input type="number" id="gallery-modal-qty" value="1" min="1" class="w-9 text-center font-bold text-xs bg-transparent outline-none">
-                <button type="button" onclick="const input = document.getElementById('gallery-modal-qty'); if(input) input.value = (parseInt(input.value)||1)+1;" class="w-7 h-7 rounded-lg bg-white border border-gray-300 font-bold text-xs flex items-center justify-center">+</button>
-              </div>
-            </div>
+      // 規格列只在打開時畫一次（換圖片不會把客人加的規格洗掉），價格跟著第一個規格
+      onGalleryModalSpecChange();
+    }
+
+    // ==========================================
+    // 🧾【商品單獨頁的規格列】也能按「➕ 其他規格」一次選好幾個規格（2026-12-17）
+    // ==========================================
+    function galleryModalOptions(p) {
+      const opts = (p && Array.isArray(p.options) ? p.options : []).map(o => (o || '').toString().trim()).filter(Boolean);
+      return opts.length > 0 ? opts : ['單一規格'];
+    }
+
+    function galleryModalRowHtml(p, options, selected, qty, removable) {
+      return `
+        <div class="gm-spec-row flex flex-wrap items-center gap-2 bg-gray-50 p-2 rounded-xl border border-gray-200">
+          ${renderSpecSelector(p, options, selected, 'gm-spec-select flex-1 bg-transparent text-xs font-bold text-gray-800 outline-none', 'onchange="onGalleryModalSpecChange()"')}
+          <div class="flex items-center space-x-1 shrink-0">
+            <button type="button" onclick="adjustGalleryModalQty(this, -1)" class="w-7 h-7 rounded-lg bg-white border border-gray-300 font-bold text-xs flex items-center justify-center">-</button>
+            <input type="number" value="${qty}" min="0" class="gm-qty w-9 text-center font-bold text-xs bg-transparent outline-none" onchange="validateQtyInput(this)">
+            <button type="button" onclick="adjustGalleryModalQty(this, 1)" class="w-7 h-7 rounded-lg bg-white border border-gray-300 font-bold text-xs flex items-center justify-center">+</button>
+            ${removable ? '<button type="button" onclick="removeGalleryModalSpecRow(this)" aria-label="移除這個規格" class="w-7 h-7 rounded-lg text-gray-400 hover:text-red-500 font-bold text-xs flex items-center justify-center">✕</button>' : ''}
           </div>
-        `;
-      }
+        </div>`;
+    }
+
+    function renderGalleryModalSpecs() {
+      const p = currentGalleryProduct;
+      const specContainer = document.getElementById('gallery-modal-specs');
+      if (!p || !specContainer) return;
+      const options = galleryModalOptions(p);
+      specContainer.innerHTML = `
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <label class="block text-xs font-bold text-gray-700">選擇規格與數量：</label>
+            <button type="button" id="gallery-modal-add-spec" onclick="addGalleryModalSpecRow()" style="display:none"
+              class="text-[11px] text-[#4E9E97] hover:underline font-bold items-center gap-0.5 bg-teal-50/80 px-2 py-0.5 rounded-lg border border-teal-100 transition">➕ 其他規格</button>
+          </div>
+          <div id="gallery-modal-spec-rows" class="space-y-1.5">
+            ${galleryModalRowHtml(p, options, options[0], 1, false)}
+          </div>
+        </div>`;
+    }
+
+    function galleryModalUsedSpecs() {
+      return Array.from(document.querySelectorAll('#gallery-modal-spec-rows .gm-spec-select'))
+        .map(s => (s.value || '').toString().trim()).filter(Boolean);
+    }
+
+    function onGalleryModalSpecChange() {
+      const p = currentGalleryProduct;
+      if (!p) return;
+      const options = galleryModalOptions(p);
+      const used = galleryModalUsedSpecs();
+      const priceEl = document.getElementById('gallery-modal-price');
+      if (priceEl) priceEl.textContent = used.length > 1 ? getPriceRangeText(p) : '$' + getSpecPrice(p, used[0] || options[0]);
+      const btn = document.getElementById('gallery-modal-add-spec');
+      if (btn) btn.style.display = (options.length > 1 && options.some(o => !used.includes(o))) ? 'flex' : 'none';
+    }
+
+    function addGalleryModalSpecRow() {
+      const p = currentGalleryProduct;
+      const rows = document.getElementById('gallery-modal-spec-rows');
+      if (!p || !rows) return;
+      const options = galleryModalOptions(p);
+      const used = galleryModalUsedSpecs();
+      const next = options.find(o => !used.includes(o));
+      if (!next) return;
+      rows.insertAdjacentHTML('beforeend', galleryModalRowHtml(p, options, next, 1, true));
+      onGalleryModalSpecChange();
+    }
+
+    function removeGalleryModalSpecRow(btn) {
+      const row = btn.closest('.gm-spec-row');
+      if (row) row.remove();
+      onGalleryModalSpecChange();
+    }
+
+    function adjustGalleryModalQty(btn, change) {
+      const input = btn.parentElement.querySelector('.gm-qty');
+      if (!input) return;
+      input.value = Math.max(0, (parseInt(input.value, 10) || 0) + change);
     }
 
     function addFromGalleryModalToCart() {
-      if (!currentGalleryProduct) return;
-      const productId = currentGalleryProduct.product_id;
-      const specSelect = document.getElementById('gallery-modal-spec-select');
-      const qtyInput = document.getElementById('gallery-modal-qty');
-
-      const spec = specSelect ? specSelect.value : '單一規格';
-      const qty = qtyInput ? (parseInt(qtyInput.value) || 1) : 1;
-      if (!spec) {
-        alert('您選的規格組合沒有販售，請換一個組合喔！');
-        return;
-      }
-
-      if (typeof cart !== 'undefined' && Array.isArray(cart)) {
+      const p = currentGalleryProduct;
+      if (!p) return;
+      if (isLockedForMe(p)) { openMemberModal(); return; }
+      const picks = Array.from(document.querySelectorAll('#gallery-modal-spec-rows .gm-spec-row')).map(row => {
+        const sel = row.querySelector('.gm-spec-select');
+        const q = row.querySelector('.gm-qty');
+        return { spec: sel ? sel.value : '單一規格', qty: q ? (parseInt(q.value, 10) || 0) : 0 };
+      }).filter(x => x.qty > 0);
+      if (picks.some(x => !x.spec)) { alert('您選的規格組合沒有販售，請換一個組合喔！'); return; }
+      if (picks.length === 0) { alert('請先選擇欲購買的商品規格數量！'); return; }
+      picks.forEach(x => {
         // 🌟 格式必須與商品卡片的「加入購物車」一致，購物車才算得出金額
-        const existing = cart.find(item => item.product.product_id === productId && item.variant === spec);
-        if (existing) {
-          existing.qty += qty;
-        } else {
-          cart.push({ product: getProductForSpec(currentGalleryProduct, spec), variant: spec, qty: qty });
-        }
-        if (typeof renderCartDrawer === 'function') renderCartDrawer();
-        if (typeof updateCartBadge === 'function') updateCartBadge();
-        if (typeof toggleCartDrawer === 'function') toggleCartDrawer(true);
-      } else {
-        if (typeof addToCartBatch === 'function') addToCartBatch(productId);
-        if (typeof toggleCartDrawer === 'function') toggleCartDrawer(true);
-      }
-
+        const existing = cart.find(item => item.product.product_id === p.product_id && item.variant === x.spec);
+        if (existing) existing.qty += x.qty;
+        else cart.push({ product: getProductForSpec(p, x.spec), variant: x.spec, qty: x.qty });
+      });
+      if (typeof updateCartUI === 'function') updateCartUI();
       closeProductGalleryModal();
+      if (typeof toggleCartDrawer === 'function') toggleCartDrawer(true);
     }
 
 // ==========================================
@@ -2561,11 +2588,6 @@ function updateAddSpecButton(productId) {
       if (isCvs) {
         if (cvsGroup) cvsGroup.classList.remove('hidden');
         if (homeGroup) homeGroup.classList.add('hidden');
-        const lookupLink = document.getElementById('cvs-lookup-link');
-        const lookupText = document.getElementById('cvs-lookup-text');
-        const isFamily = (method === '全家店到店');
-        if (lookupLink) lookupLink.href = isFamily ? 'https://www.family.com.tw/Marketing/zh/Map' : 'https://emap.pcsc.com.tw/';
-        if (lookupText) lookupText.innerText = isFamily ? '🔍 開啟全家門市查詢 ↗' : '🔍 開啟 7-11 門市查詢 ↗';
         if (noteBox) noteBox.classList.remove('hidden');
         if (noteText) {
           noteText.innerHTML = '⚠️ <strong>超取提醒</strong>：超商取貨若超過材積與重量限制，需配合拆單或改以宅配出貨喔！';
@@ -2595,7 +2617,7 @@ function updateAddSpecButton(productId) {
       }
     }
     // ==========================================
-    // 🚀【確認下單送出】完整修正版（支援雙欄位店名與店號）
+    // 🚀【確認下單送出】（超商只填門市名稱）
     // ==========================================
     function submitOrder() {
       const name = document.getElementById('cust-name').value.trim();
@@ -2609,18 +2631,16 @@ function updateAddSpecButton(productId) {
       const isCvs = (shipping === '7-11店到店' || shipping === '全家店到店');
 
       let cvsName = '';
-      let cvsCode = '';
 
       if (isCvs) {
         cvsName = document.getElementById('cust-cvs-name') ? document.getElementById('cust-cvs-name').value.trim() : '';
-        cvsCode = document.getElementById('cust-cvs-code') ? document.getElementById('cust-cvs-code').value.trim() : '';
 
-        if (!cvsName || !cvsCode) {
-          alert('請填寫完整「取貨門市名稱」與「6 位門市店號」！');
+        if (!cvsName) {
+          alert('請填寫「取貨門市名稱」！');
           return;
         }
 
-        // 依照需求：shipping_address (收件門市/地址) 只需要門市名稱 (如: 樂華門市)，不用額外寫上 7-11、全家 和店號 (店號已獨立記錄於 store_code 欄位)
+        // 依照需求：shipping_address (收件門市/地址) 只需要門市名稱 (如: 樂華門市)，不用額外寫上 7-11、全家
         let pureCvsName = cvsName
           .replace(/7-ELEVEN|7-11|711|全家|FamilyMart/gi, '')
           .replace(/[(（].*?[）)]/g, '')
@@ -2717,11 +2737,8 @@ function updateAddSpecButton(productId) {
         shipping_fee: currentShippingFee,          // 👈 【新增】運費 (60 / 80 / 0)
         運費: currentShippingFee,                  // 👈 中文欄位備援
         shipping_address: finalAddress,
-        store_code: cvsCode,
         store_name: cvsName,
-        cvs_code: cvsCode,
         cvs_name: cvsName,
-        超商店號: cvsCode,
         門市名稱: cvsName,
         account_last5: accountLast5,
         帳號末五碼: accountLast5,
@@ -2768,7 +2785,6 @@ function updateAddSpecButton(productId) {
             document.getElementById('cust-line').value = '';
             if (document.getElementById('cust-address')) document.getElementById('cust-address').value = '';
             if (document.getElementById('cust-cvs-name')) document.getElementById('cust-cvs-name').value = '';
-            if (document.getElementById('cust-cvs-code')) document.getElementById('cust-cvs-code').value = '';
             if (document.getElementById('cust-account-last5')) document.getElementById('cust-account-last5').value = '';
             document.getElementById('cust-note').value = '';
             prefillCheckout();
